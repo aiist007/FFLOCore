@@ -1,0 +1,45 @@
+[package]
+name = "fflocore-kernel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+# 架构决策 A「kernel 收 IR」（tech-doc §1.3）：内核直接吃中立 IR，IR→TZ Input 降级只在本 crate 内部完成。
+fflocore-ir = { workspace = true }
+# 生产依赖：直依赖 tensorzero-core（绕开 client crate 连带的 evaluations/optimizers），默认 features（不含 e2e_tests）。
+# 仅取嵌入 EmbeddedGateway + inference 所需。
+tensorzero-core = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+# 降级出栈需 Value↔JSON 串（工具参数 / 工具调用 arguments / 加密 reasoning 透传），故升为生产依赖。
+serde_json = { workspace = true }
+# 上游自称模型名（`lift::vendor_model_from_raw`）：反序列化进**单字段**结构体取 `model`，
+# 未知字段由 serde 跳过、不建值树——这是不引 `Value` 那套分配的唯一理由（响应体可达数百 KB）。
+serde = { workspace = true }
+# 流式上栈：TZ chunk 流 → IR chunk 流（StreamExt::map / boxed）。
+futures = { workspace = true }
+# P3⑤ lossy 可观测：内核在 inference span 内发 warn + counter（facade，全局 recorder 由 gateway 装）。
+metrics = { workspace = true }
+tracing = { workspace = true }
+# lossy 指标名 / 标签常量单一真源（kernel-free，无环）。
+fflocore-observability = { workspace = true }
+# bearer 型 anthropic 上游的 Authorization 头注入：读 ClientSecretString（TZ 同款 secrecy 0.10）的
+# 明文——唯一 expose 点在 merge_bearer_auth_headers，值只进 ClientInferenceParams.extra_headers。
+secrecy = { workspace = true }
+
+[dev-dependencies]
+# 测试依赖：tensorzero(client) 的 e2e_tests 解锁内置 dummy provider，并经 feature 统一激活
+# tensorzero-core/e2e_tests（feature 环须走 client crate，见 tech-doc §2.2d），供离线 fallback 测试。
+# 生产 lib（被 gateway 依赖时）不含 client/e2e——隔离测试装置、不污染生产二进制，eval/optimizer 不入生产图。
+tensorzero = { workspace = true, features = ["e2e_tests"] }
+tokio = { workspace = true }
+# P2b.4：证 TZ 真接受 fflocore-providers 渲染的 fallback map（dynamic::<slot> + env:: 兜底）配置。
+fflocore-providers = { workspace = true }
+# P3⑤：局部 Prometheus recorder 断言 emit_lossy 真发 counter（不碰全局 once）。
+metrics-exporter-prometheus = { workspace = true }
+# 假 HTTP 上游：把「打到上游的请求体」冻成 wire 级回归（DeepSeek V4 thinking 多轮回传 reasoning_content）。
+wiremock = { workspace = true }

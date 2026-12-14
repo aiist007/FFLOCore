@@ -1,0 +1,16 @@
+[package]
+name = "fflocore-ir"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# wire ⇄ IR 转换错误（convert/）。注意：fflocore-ir 不依赖任何 tensorzero*（降级 IR→TZ Input 在 kernel，见 tech-doc §1.3）。
+thiserror = { workspace = true }
+# 入站宽容降级的 lossy 可观测（warn，无 metrics 依赖——发射点跟随既有「inbound 用 tracing」范式）。
+tracing = { workspace = true }

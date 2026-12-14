@@ -1,0 +1,28 @@
+[package]
+name = "fflocore-tenancy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# 边界：零-TZ crate —— 依赖里不得出现任何 tensorzero*；sqlx/chrono 是普通依赖（非 TZ 类型）。
+[dependencies]
+fflocore-types = { workspace = true }
+sqlx = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true } # P2a.2：key_hash = SHA-256(入站 VirtualKey)；哈希约定的单一真源（src/hash.rs）
+rust_decimal = { workspace = true } # P2b.2：预算 amount/used/阈值精确货币（NUMERIC↔Decimal，经 sqlx rust_decimal feature 解码）
+
+[dev-dependencies]
+tokio = { workspace = true } # #[tokio::test]（行级隔离矩阵为 env-gated 集成测试）
+rust_decimal_macros = "1" # P2b.2：测试用 dec!() 字面量
+fflocore-testsupport = { workspace = true } # P0-0：行级隔离矩阵起临时 PG（feature `test-containers` 解 ignore）
+
+[features]
+# P0-0 激活测试中层：开此 feature 时行级隔离矩阵（唯一端到端跨租户越权护栏）**不再** `#[ignore]`——CI 集成
+# job 用 `cargo test -p fflocore-tenancy --features test-containers` 让 testcontainers 起临时 PG 真跑。
+# 默认关：`cargo test` 仍 ignore、无需 Docker（即使 shell 导出了 DATABASE_URL 也不误触库）。
+test-containers = []

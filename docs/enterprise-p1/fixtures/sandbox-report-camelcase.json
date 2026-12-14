@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "ts": 1700000000000,
+  "rootPid": 4242,
+  "process": "node",
+  "pid": 7123,
+  "operation": "file-write-create",
+  "detail": "/example/blocked-path",
+  "attributed": true
+}

@@ -1,0 +1,172 @@
+# FFLOCore 网关 Helm values。决策见 docs/adr/0008；运行手册 docs/deployment.md「GA / k8s 部署」段。
+# 红线：真实口令/token/含口令连接串绝不提交真值到本文件——生产用 secret.existingSecret 引用集群既有 Secret。
+
+# —— 镜像 ——
+image:
+  repository: ghcr.io/aiist007/fflocore
+  # 留空 = 取 Chart.appVersion（当前 0.1.0）。生产建议钉具体 tag 或 @sha256 digest。
+  tag: ""
+  pullPolicy: IfNotPresent
+# 私有 GHCR 拉取凭证（须先 `kubectl create secret docker-registry ghcr-pull ...`，见 docs/deployment.md）。
+imagePullSecrets: []
+#  - name: ghcr-pull
+
+replicaCount: 1
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# —— 外部 Postgres / Redis（chart 不竖有状态服务；填连接串或经 secret.existingSecret 注入）——
+# externalDatabase.url 含口令 → 经 Secret（勿在本文件提交真值，生产用 existingSecret）。
+# secret.create=true 时 externalDatabase.url 必填（缺则 helm install 直接 fail）。
+externalDatabase:
+  url: "" # 必填（create 时）：postgres://fflocore:<url-safe-pwd>@<host>:5432/fflocore
+# Redis 可选（仅限流用，未配则限流 fail-open，不阻断启动）。
+externalRedis:
+  url: "" # 可选：redis://<host>:6379
+
+# —— admin 控制面（/admin/* bearer 鉴权）——
+# secret.create=true 时 admin.token 必填（缺则 helm install 直接 fail）。
+admin:
+  token: "" # 必填（create 时）：强随机；经 Secret（勿提交真值）
+  actor: ops
+
+# —— 密钥来源 ——
+# create=true：本 chart 渲染 Secret（仅 dev/演示，勿提交真值；用 --set / 外部 values 注入）。
+# existingSecret 非空：不渲染本 chart Secret，envFrom 引用集群既有 Secret（生产推荐，绝不烤明文）。
+#   既有 Secret 须含 key：DATABASE_URL / FFLOCORE_REDIS_URL / FFLOCORE_ADMIN_TOKEN（及你额外 extraSecretEnv 的 key）。
+secret:
+  create: true
+  existingSecret: ""
+
+# —— 非密配置（进 ConfigMap，envFrom 注入）——
+config:
+  # 可观测：/metrics 主端口开关 + 可选 OTLP 导出端点（空=不导出）。
+  metricsEnabled: true
+  otlpEndpoint: ""
+  # 凭证后端：file（默认，凭证 TOML 经 extraVolumes 挂载）/ vault（生产硬化，另设 FFLOCORE_VAULT_* 经 extraSecretEnv）。
+  secretsBackend: file
+  # L4 内核 provider 配置路径（经 extraVolumes 挂载 providers.toml 后填，如 /etc/fflocore/providers.toml）。
+  tzConfig: ""
+  # 凭证 TOML 路径（file 后端；经 extraVolumes 挂载后填，如 /etc/fflocore/secrets/tenant-credentials.toml）。
+  tenantCredentials: ""
+
+# 额外非密 env（进 ConfigMap）。如 FFLOCORE_BUDGETS / FFLOCORE_RATE_LIMITS / FFLOCORE_NOTIFIERS 文件路径、FFLOCORE_RETENTION_DEFAULT_TIER。
+extraEnv: {}
+# 额外密 env（create=true 时进本 chart Secret；用 existingSecret 时请放入既有 Secret，不在此填真值）。
+# 如 FFLOCORE_CLICKHOUSE_URL / FFLOCORE_S3_SECRET_KEY / FFLOCORE_VAULT_TOKEN。
+extraSecretEnv: {}
+
+# —— 监控告警（sink_failures 数据丢失告警，F7/G8 闭环）——
+# 依赖 prometheus-operator 的 PrometheusRule CRD → 默认关；集群装了 operator 再开。
+monitoring:
+  prometheusRule:
+    enabled: false
+    # critical 档阈值：5 分钟内丢数据类失败（overflow/write/stall）次数 ≥ 此值即告警。
+    burstThreshold: 10
+    # F8.4 路由漂移：分类置信 p50 跌破此值持续 30m 即告警（嵌入模型/质心漂移嫌疑）。0 = 实质关闭该条。
+    routingConfidenceFloor: 0.55
+    # F8.4 路由漂移：shadow 模式建议改写占比超此值持续 1h 即告警（路由策略过激/漂移）。1.0 = 实质关闭该条。
+    routingShadowRerouteCeil: 0.9
+    # 附加到 PrometheusRule 资源的 labels（如 prometheus-operator 的 ruleSelector 匹配标签）。
+    additionalLabels: {}
+    #  release: kube-prometheus-stack
+
+# —— 挂载文件（providers.toml / 凭证 / budgets…），从既有 Secret/ConfigMap，不在 chart 内造凭证 ——
+extraVolumes: []
+#  - name: providers
+#    configMap: { name: fflocore-providers }
+#  - name: tenant-credentials
+#    secret: { secretName: fflocore-tenant-credentials }
+extraVolumeMounts: []
+#  - name: providers
+#    mountPath: /etc/fflocore/providers.toml
+#    subPath: providers.toml
+#    readOnly: true
+
+service:
+  type: ClusterIP
+  port: 9999
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: fflocore.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: fflocore-tls
+  #    hosts: [fflocore.local]
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+
+# —— 探针（挂网关 /healthz 存活、/readyz 就绪〔附 L4 内核态〕）——
+startupProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 30
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 15
+  timeoutSeconds: 3
+  failureThreshold: 3
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# SIGTERM 优雅排空窗口（网关已兼听 SIGTERM）。
+terminationGracePeriodSeconds: 130
+
+podAnnotations: {}
+podLabels: {}
+
+# pod 级安全上下文。镜像内为系统用户 fflocore（动态 uid）→ 显式 runAsUser 非 root 数值，
+# 规避「runAsNonRoot + 非数值 USER 无法在 admission 校验」的 k8s 陷阱（网关不写本地盘，任意非 root uid 可跑）。
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+# 容器级安全上下文。readOnlyRootFilesystem 默认 false（保守；网关不写盘，可按需开 true）。
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,13 @@
+[package]
+name = "fflocore-providers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }   # 校验 to_tz_toml() 产出的是 TZ 可解析的合法 TOML

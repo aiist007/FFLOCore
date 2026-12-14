@@ -1,0 +1,22 @@
+# 构建上下文瘦身：排重产物 + 无关目录。third_party 残留克隆非构建输入（R11 后 TZ 走 git+rev 依赖）；console 走 npm ci；
+# graphify-out 是 graphify skill 的知识图谱产物（30MB），已 gitignore，但重跑出图后仍会躺在工作区里被 docker 扫进上下文。
+target/
+**/target/
+# macOS 测试残留：无扩展名的 Mach-O 可执行文件。
+mod_test_wiring
+third_party/
+**/node_modules/
+console/dist/
+graphify-out/
+.git/
+.github/
+.claude/
+.omc/
+spike-p0-embed/
+deploy/
+.qoder/
+docs/
+*.md
+.env
+.env.*
+secrets/

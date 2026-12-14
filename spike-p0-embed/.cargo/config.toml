@@ -1,0 +1,14 @@
+# 项目级 cargo 配置（仅作用于本探针目录）——直连 crates.io 在本网络环境约 12s/连接，
+# 改用国内 rsproxy.cn 稀疏镜像（实测连接 0.2s）。git-fetch-with-cli 让 cargo 用系统 git
+# 拉 git 依赖（tensorzero/durable、hyperium/mime fork），通常比内置 libgit2 在慢/不稳网络上更稳。
+[source.crates-io]
+replace-with = "rsproxy-sparse"
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[registries.rsproxy]
+index = "https://rsproxy.cn/crates.io-index"
+
+[net]
+git-fetch-with-cli = true

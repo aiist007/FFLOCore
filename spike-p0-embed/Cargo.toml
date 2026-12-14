@@ -1,0 +1,17 @@
+# P0 spike A — prove TensorZero embeds as an in-process Rust crate (no HTTP server).
+# Depends on the local shallow clone via path. In production FFLO would use:
+#   tensorzero = { git = "https://github.com/tensorzero/tensorzero", package = "tensorzero", rev = "<pinned>" }
+# The `e2e_tests` feature unlocks the built-in `dummy` provider so we can prove
+# fallback firing with NO network and NO API keys (same way tensorzero-core's own tests do it).
+[package]
+name = "spike-p0-embed"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tensorzero = { path = "../third_party/tensorzero/crates/tensorzero-client", features = ["e2e_tests"] }
+tokio = { version = "1", features = ["full"] }
+serde_json = "1"
+
+# Make this its own workspace so it is not absorbed into the tensorzero workspace.
+[workspace]

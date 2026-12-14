@@ -1,0 +1,40 @@
+FFLOCore 网关已部署：{{ include "fflocore.fullname" . }}（namespace {{ .Release.Namespace }}）。
+
+镜像：{{ .Values.image.repository }}:{{ include "fflocore.imageTag" . }}
+
+1) 查看就绪：
+   kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "fflocore.fullname" . }}
+
+2) 本地访问（端口转发）：
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "fflocore.fullname" . }} 9999:{{ .Values.service.port }}
+   # 控制台 http://localhost:9999/ ｜ 探针 /healthz /readyz ｜ /metrics ｜ 四协议 API ｜ /admin/*（带 admin token）
+
+{{- if .Values.ingress.enabled }}
+
+3) Ingress 已开，访问：
+   {{- range .Values.ingress.hosts }}
+   http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
+   {{- end }}
+{{- end }}
+
+{{- if and .Values.secret.create (not .Values.secret.existingSecret) }}
+
+⚠️ 当前用本 chart 渲染的 Secret（secret.create=true）。生产请改用 secret.existingSecret 引用集群既有 Secret，
+   绝不把真实口令/token 提交到 values.yaml。必填：externalDatabase.url、admin.token（缺则 install 已 fail）；externalRedis.url 可选（仅限流）。
+{{- else if .Values.secret.existingSecret }}
+
+✅ 使用既有 Secret：{{ .Values.secret.existingSecret }}（须含 key：DATABASE_URL / FFLOCORE_REDIS_URL / FFLOCORE_ADMIN_TOKEN）。
+{{- end }}
+
+{{- if not .Values.imagePullSecrets }}
+
+ℹ️ 私有 GHCR 镜像须配 imagePullSecrets，先建拉取凭证：
+   kubectl -n {{ .Release.Namespace }} create secret docker-registry ghcr-pull \
+     --docker-server=ghcr.io --docker-username=<gh-user> --docker-password=<PAT(read:packages)>
+   再 helm upgrade --set imagePullSecrets[0].name=ghcr-pull
+{{- end }}
+
+镜像可验签（cosign keyless）：
+   cosign verify {{ .Values.image.repository }}:{{ include "fflocore.imageTag" . }} \
+     --certificate-identity-regexp '^https://github.com/aiist007/FFLOCore/.github/workflows/release.yml@.*$' \
+     --certificate-oidc-issuer https://token.actions.githubusercontent.com

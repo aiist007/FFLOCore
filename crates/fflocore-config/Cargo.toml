@@ -1,0 +1,16 @@
+[package]
+name = "fflocore-config"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+serde = { workspace = true }
+# P2a.3：load_tenant_credentials 读 TOML 凭证文件（生产路径）；亦供 policy 模块测试。
+# 已在 TZ 依赖树内、零新增传递 crate（cargo-deny 不受影响）。
+toml = { workspace = true }
+# P2b.2：BudgetSeed 的 amount/阈值精确货币（serde-with-str 串化反序列化，避免 TOML float 精度损失）。
+rust_decimal = { workspace = true }

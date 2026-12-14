@@ -1,0 +1,12 @@
+[package]
+name = "fflocore-types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+thiserror = { workspace = true }
+# 这些标识 newtype 会跨 serde 边界（IR / 请求 / 配置 / 审计），统一派生 Serialize/Deserialize（见 lib.rs）。
+serde = { workspace = true }

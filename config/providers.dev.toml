@@ -1,0 +1,221 @@
+[models.minimax-m3]
+routing = ["nvidia", "opencode"]
+[models.claude-haiku-4-5]
+routing = ["opencode"]
+[models.claude-fable-5]
+routing = ["sensenova"]
+[models.claude-haiku-4-5.providers.opencode]
+type = "openai"
+model_name = "deepseek-v4-flash"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+[models.claude-sonnet-5]
+routing = ["nvidia"]
+[models.claude-fable-5.providers.sensenova]
+type = "openai"
+model_name = "glm-5.2"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+[models.claude-opus-5]
+routing = ["sensenova"]
+[models.claude-sonnet-5.providers.nvidia]
+type = "openai"
+model_name = "deepseek-ai/deepseek-v4-flash-0731"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+[models.deepseek-v4-flash-0731]
+# NIM 免费档常态排队/挂起（2026-08-12 实证：4 字探针挂满 120s 网关预算 504）→ 商汤池兜底。
+routing = ["nvidia", "sensenova"]
+[models.claude-opus-5.providers.sensenova]
+type = "openai"
+model_name = "glm-5.2"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+# NIM 免费档高峰排队可挂起 >2min；链首必须配 per-provider 超时，否则挂起会耗光网关外层
+# per-model 超时预算、末位商汤永远轮不到（与生产 providers.toml deepseek-v4-flash 同款纪律：
+# 非末位设 20s failover 超时，末位不设、靠外层兜底）。
+[models.deepseek-v4-flash-0731.providers.nvidia]
+type = "openai"
+model_name = "deepseek-ai/deepseek-v4-flash-0731"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+# 末位回退：商汤托管的 deepseek-v4-flash 即 DeepSeek-V4-Flash-0731 本体（商汤侧无日期后缀 SKU，
+# 用基名；1M/384K 与 NIM 端同口径，见 discovery/overrides.toml sensenova 条目；计费经
+# price_for_family 剥基名命中商汤官网价）。末位不设超时。
+[models.deepseek-v4-flash-0731.providers.sensenova]
+type = "openai"
+model_name = "deepseek-v4-flash"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+[models.deepseek-v4-flash.providers.opencode]
+type = "openai"
+model_name = "deepseek-v4-flash"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+[models."deepseek-v4-flash#anthropic".providers.opencode-anthropic]
+type = "anthropic"
+model_name = "deepseek-v4-flash"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+[models.minimax-m3.providers.nvidia]
+type = "openai"
+model_name = "minimaxai/minimax-m3"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+[models."kimi-k2.6"]
+routing = ["nvidia"]
+[models."glm-5.2".providers.opencode]
+type = "openai"
+model_name = "glm-5.2"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+[models."kimi-k2.6".providers.nvidia]
+type = "openai"
+model_name = "moonshotai/kimi-k2.6"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+[models."glm-5.2#anthropic".providers.opencode-anthropic]
+type = "anthropic"
+model_name = "glm-5.2"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+
+[models."gpt-5.6-luna"]
+routing = ["opencode"]
+
+[models."step-3.7-flash"]
+routing = ["nvidia"]
+[models."gpt-5.6-luna".providers.opencode]
+type = "openai"
+model_name = "gpt-5.6-luna"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+
+[models.kimi-k3]
+routing = ["opencode"]
+[models."step-3.7-flash".providers.nvidia]
+type = "openai"
+model_name = "stepfun-ai/step-3.7-flash"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+[models.kimi-k3.providers.opencode]
+type = "openai"
+model_name = "kimi-k3"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+[models.minimax-m3.providers.opencode]
+type = "openai"
+model_name = "minimax-m3"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+[models."glm-5.2".providers.nvidia]
+type = "openai"
+model_name = "z-ai/glm-5.2"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+[models."minimax-m3#anthropic"]
+routing = ["opencode-anthropic"]
+[models.deepseek-v4-flash]
+routing = ["opencode", "sensenova"]
+[models."minimax-m3#anthropic".providers.opencode-anthropic]
+type = "anthropic"
+model_name = "minimax-m3"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+
+[models."qwen3.8-max"]
+routing = ["opencode"]
+[models.deepseek-v4-flash.providers.sensenova]
+type = "openai"
+model_name = "deepseek-v4-flash"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+[models."qwen3.8-max".providers.opencode]
+type = "openai"
+model_name = "qwen3.8-max"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+[models."deepseek-v4-flash#anthropic".providers.sensenova-anthropic]
+type = "anthropic"
+model_name = "deepseek-v4-flash"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+[models."qwen3.8-max#anthropic"]
+routing = ["opencode-anthropic"]
+
+[models."glm-5.2"]
+routing = ["sensenova", "nvidia", "opencode"]
+[models."qwen3.8-max#anthropic".providers.opencode-anthropic]
+type = "anthropic"
+model_name = "qwen3.8-max"
+api_base = "https://opencode.ai/zen/go/v1/"
+api_key_location = { default = "dynamic::opencode_api_key", fallback = "env::OPENCODE_API_KEY" }
+
+[models."glm-5.2".providers.sensenova]
+type = "openai"
+model_name = "glm-5.2"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+[models."deepseek-v4-flash#anthropic"]
+routing = ["sensenova-anthropic", "opencode-anthropic"]
+
+[models."glm-5.2#anthropic"]
+routing = ["sensenova-anthropic", "opencode-anthropic"]
+
+[models."glm-5.2#anthropic".providers.sensenova-anthropic]
+type = "anthropic"
+model_name = "glm-5.2"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+[models."sensenova-6.7-flash-lite"]
+routing = ["sensenova"]
+
+[models."sensenova-6.7-flash-lite".providers.sensenova]
+type = "openai"
+model_name = "sensenova-6.7-flash-lite"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+
+# ★这里**不要**再加 sensenova-u1-fast★ —— 它是**生图模型**（SenseNova-U1 信息图变体，
+# `/v1/models` 元数据 output_modalities:["image"]），只服务 `/images/generations`，2026-07-04 起
+# 归入图像 family（见 crates/fflocore-gateway/src/ingress/genmedia.rs:38-42，凭证走
+# secrets/genmedia.toml 的 [sensenova] 段，与本文件的 [models.*] 表无关）。
+# 曾以 chat 条目误留在此：控制台的模型下拉读活配置声明集 ⇒ 生图模型被列进聊天模型 ⇒ 一点测试就打到
+# 上游 `/chat/completions`，回「model is not found」→ 502。生产参考配置 config/providers.toml 从无此条。
+
+# ── 2026-08-04 协议原生直通（PR#450 真机验证）：商汤 anthropic 原生变体 ──
+[models."sensenova-6.7-flash-lite#anthropic"]
+routing = ["sensenova-anthropic"]
+
+[models."sensenova-6.7-flash-lite#anthropic".providers.sensenova-anthropic]
+type = "anthropic"
+model_name = "sensenova-6.7-flash-lite"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+
+# ── 2026-08-31 多模态 / 识图前提 ──
+# TZ 对任何 File 输入（URL 或内联 base64）都要求本段存在，否则 into_lazy_resolved_input_message 就地
+# ObjectStoreUnconfigured → 网关 502「上游推理暂不可用」（与模型无关，换模型救不了）。FFLO 不做 TZ 侧
+# 文件留存（内容留存走自建 ClickHouse），故显式 disabled：图片字节只转发给上游，不写对象存储。
+[object_storage]
+type = "disabled"

@@ -1,0 +1,28 @@
+[package]
+name = "fflocore-discovery"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# Provider 多端点自动探测 + 模型→协议/能力路由表（D 线，见 docs/discovery-d0-spike.md）。
+# 边界：不依赖任何 tensorzero*——只产中立结构 / TOML，由 fflocore-kernel 经 embedded(config_file) 加载（tech-doc §1.3）。
+# D1：协议词汇 + 名字启发式分类器 + 种子库 + 合并核（纯逻辑无 I/O）。
+# D2（本卡）：加 reqwest（端点存活探测 + 模型库拉取，fail-open）+ fflocore-types（共享 AuthScheme）。
+# D3 加 fflocore-providers（MatrixCompiler 出栈）。边界不变：不依赖任何 tensorzero*。
+
+[dependencies]
+serde = { workspace = true }          # 协议/能力词汇跨 serde 边界（落能力路由表 + 调试往返）
+serde_json = { workspace = true }     # 解析 vendored models.dev/api.json + LiteLLM 种子 + /models 响应
+toml = { workspace = true }           # 能力路由表持久化（金样本）+ 人工 override 加载
+fflocore-types = { workspace = true } # 共享 AuthScheme（探测时按协议族注入鉴权头）
+fflocore-providers = { workspace = true } # D3：MatrixCompiler 把发现草稿译成 OwnedModelEntry → 复用 render 出栈
+fflocore-ir = { workspace = true }    # D3b：reasoning 回喂 cross-check resolve_strip 覆盖（无 TZ，边界 OK）
+fflocore-net = { workspace = true }   # 审计 R10/F31 + P0-3：出站 SSRF 守卫单一真源（ip_is_blocked + validate_outbound_url），探测目标校验去重（grok LOW）
+reqwest = { workspace = true }        # D2：端点存活探测 + 模型库拉取（rustls、json）
+futures = { workspace = true }        # D2：五类协议端点并发探测（有界保序 buffered）
+tokio = { workspace = true }          # 429 退避重试（time::sleep）+ #[tokio::test]
+
+[dev-dependencies]
+wiremock = { workspace = true }       # mock 上游：把端点探测真值表冻成离线回归（不打真实上游）

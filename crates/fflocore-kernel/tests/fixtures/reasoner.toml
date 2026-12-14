@@ -1,0 +1,22 @@
+# P1.7b #27946 reasoning 跨轮回传回归端到端装置（dummy reasoner，离线、无网络、无 key）。
+# dummy provider 由 dev-dep `tensorzero/e2e_tests` 解锁（见 kernel Cargo.toml）。
+#
+# 两个目标模型名分别落 resolve_strip 的 strip / keep 侧（策略按 model_hint 目标模型名判定）：
+#   deepseek-reasoner-dummy → 名字含 "reasoner" ⇒ StripText（strip 侧）
+#   doubao-thinking-dummy   → 名字含 "thinking" ⇒ Keep（keep 侧）
+# 二者均路由到 dummy reasoner provider（model_name="reasoner" ⇒ 响应含 Thought("hmmm") + Text，
+# 供验证 TZ Thought 经 lift 上栈为 IR Reasoning 输出节点）。
+
+[models."deepseek-reasoner-dummy"]
+routing = ["r"]
+
+[models."deepseek-reasoner-dummy".providers.r]
+type = "dummy"
+model_name = "reasoner"
+
+[models."doubao-thinking-dummy"]
+routing = ["r"]
+
+[models."doubao-thinking-dummy".providers.r]
+type = "dummy"
+model_name = "reasoner"

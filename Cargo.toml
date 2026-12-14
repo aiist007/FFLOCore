@@ -1,0 +1,166 @@
+# FFLO·百工 FFLOCore —— Rust 路径 workspace 根（P1.0 骨架）
+# 见 docs/task-list.md P1.0、docs/tech-doc.md §1（crate 分层）。
+# 边界：对内私有化、不发 crates.io（publish=false）；TensorZero=Apache-2.0 可嵌闭源；
+#       new-api 仅 clean-room 参考，绝不作为依赖链接进来（许可红线见 deny.toml）。
+[workspace]
+resolver = "2"
+members = [
+    "crates/fflocore-types",      # 叶子：跨 crate 共享 newtype + 错误基座（不依赖任何 fflocore-*）
+    "crates/fflocore-net",        # 叶子：出站 SSRF 守卫（ip_is_blocked + validate_outbound_url + 连接期钉死 IP 的 SsrfGuardResolver）；依赖 tokio/url/reqwest（审计 P0-3 / B4）
+    "crates/fflocore-config",     # 配置即代码：TOML/env 反序列化 + 校验（P1.3 接租户策略映射）
+    "crates/fflocore-ir",         # L1：中立 IR + 四协议转换器（P1.2 填；reasoning 策略 P1.4）
+    "crates/fflocore-kernel",     # L4：唯一直接依赖 TensorZero 的 crate（隔离爆炸半径）
+    "crates/fflocore-providers",  # provider 接入矩阵（P1.6 填）
+    "crates/fflocore-discovery",  # Provider 多端点自动探测 + 模型→协议/能力路由表（D 线；离线种子优先 + 探测兜底）
+    "crates/fflocore-gateway",    # L0：axum 入口二进制（P1.5 填四协议路由）
+    "crates/fflocore-tenancy",    # L5 身份：Org→Team→Project→VirtualKey + 行级隔离（P2a；零-TZ，sqlx/PG）
+    "crates/fflocore-metering",   # L5 计量：四维成本归因账本（P2b.1；kernel-free，查价→成本→OrgScope 落库）
+    "crates/fflocore-secrets",    # L5 凭证：上游凭证后端抽象（P2b.4；kernel-free，FileBackend/VaultBackend + moka 缓存）
+    "crates/fflocore-audit",      # L6 审计：append-only actor 审计（P2b.5；kernel-free，同步落库 → OrgScope/全局）
+    "crates/fflocore-observability", # L6 可观测：metrics/tracing 设施（P3a；kernel-free，在树 exporter，零新依赖）
+    "crates/fflocore-retention",  # L6 留存：全量推理内容分级留存（P3b；kernel-free，CH+S3，零新传递 crate）
+    "crates/fflocore-guardrail",  # L2 内容安全：可插拔 guardrail 链 + PII/越狱（P3④；kernel-free，进程内引擎）
+    "crates/fflocore-routing",    # L3 智能路由：条件路由 + 语义降本（P3③；kernel-free，进程内 embedding，ADR 0007）
+    "crates/fflocore-genmedia",   # 生成子系统：图像/视频/音频生成上游接入（ADR 0017；kernel-free，旁路 TZ，零新传递 crate）
+    "crates/fflocore-admin-mcp",  # 控制面 MCP server：/admin 只读+dry-run 预览工具面（CF One 借鉴线②；独立二进制经 HTTP 调网关，凭证由宿主 env 持有不入模型上下文）
+    "crates/fflocore-testsupport", # dev-only 触库测试支撑：按需起临时 PG/Redis 容器（testcontainers），激活测试中层进 CI（仅作各 crate dev-dep，不进生产依赖图）
+]
+# 排除：spike 探针（自带 workspace、含 e2e_tests，避免污染生产 feature 图）与 third_party/（R11 后构建不再
+#       消费——TZ 走 git+rev 依赖；保留排除项防旧机器残留克隆被意外吸入 workspace）；
+#       benches/mock-llm 是基准测试用的独立 0ms mock 上游（自带 Cargo.lock，不入生产依赖图）。
+exclude = ["spike-p0-embed", "third_party", "benches/mock-llm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "Apache-2.0"
+publish = false
+
+[profile.release]
+overflow-checks = true
+# 审计 run-1 部署期发现：macOS 27 的 dyld 要求 dylib 的 LINKEDIT string pool 8 字节对齐，
+# 而 rustc 1.94.1 release 档（无 debuginfo）对部分 proc-macro dylib（sqlx_macros 等）产出错位
+# LINKEDIT，cargo 构建期 dlopen 即拒载、release 无法编译（strip/-ld_classic/no_fixup_chains
+# 均无效，debuginfo 改变符号布局后即对齐）。debug=1 = 仅行表：代码生成零影响、体积略增，
+# 附带收益是 release 崩溃回溯带行号。
+debug = 1
+
+[workspace.dependencies]
+# ---- 内部 crate ----
+fflocore-types = { path = "crates/fflocore-types" }
+fflocore-net = { path = "crates/fflocore-net" }
+fflocore-config = { path = "crates/fflocore-config" }
+fflocore-ir = { path = "crates/fflocore-ir" }
+fflocore-kernel = { path = "crates/fflocore-kernel" }
+fflocore-providers = { path = "crates/fflocore-providers" }
+fflocore-discovery = { path = "crates/fflocore-discovery" }
+fflocore-tenancy = { path = "crates/fflocore-tenancy" }
+fflocore-metering = { path = "crates/fflocore-metering" }
+fflocore-secrets = { path = "crates/fflocore-secrets" }
+fflocore-audit = { path = "crates/fflocore-audit" }
+fflocore-observability = { path = "crates/fflocore-observability" }
+fflocore-retention = { path = "crates/fflocore-retention" }
+fflocore-guardrail = { path = "crates/fflocore-guardrail" }
+fflocore-routing = { path = "crates/fflocore-routing" }
+fflocore-genmedia = { path = "crates/fflocore-genmedia" }
+fflocore-testsupport = { path = "crates/fflocore-testsupport" }  # dev-only：触库测试起临时容器（仅 [dev-dependencies] 引用）
+
+# ---- L4 可靠性内核（TensorZero）----
+# 安全 R11/F5：git+rev 依赖——Cargo.lock 锁死 commit SHA，cargo 构建期强制校验，本地/CI/Docker 单一事实源。
+#   （取代 gitignore 可变克隆 third_party/ + path 依赖：本地内容零校验、rev 靠四处注释手工同步。）
+# P1.1b（已应用）：生产直依赖 tensorzero-core（剔除 client crate 连带的 evaluations/optimizers 旁支）；
+#   tensorzero(client, e2e_tests) 降为 fflocore-kernel 的 dev-dep（解锁 dummy provider，feature 环须走 client，见 tech-doc §2.2d）。
+# 升 rev：改下面两处 rev → `cargo update -p tensorzero-core -p tensorzero`（deny.toml allow-git 按仓库白名单，无需动）。
+tensorzero-core = { git = "https://github.com/tensorzero/tensorzero.git", rev = "d2520b800663d893b0bcd6a428c10a6b2df56d59" }
+tensorzero = { git = "https://github.com/tensorzero/tensorzero.git", rev = "d2520b800663d893b0bcd6a428c10a6b2df56d59" }
+
+# ---- 运行时 / Web ----
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+axum = "0.8"
+tower-http = { version = "0.6", features = ["trace", "timeout", "request-id", "util", "fs"] }
+# 内核句柄热替换（D 线精化）：读路径无锁 load、写路径原子 store，免重启换 L4 内核。已在 root lock(1.9.1)。
+arc-swap = "1"
+
+# ---- 序列化 / 配置 ----
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# ADR 0017 生成类：产物 base64 解码（Gemini inlineData 出图 / 视频内联 base64）。已在树（TZ/reqwest 传递，
+# lock 0.22.1），声明为直接依赖 → 零新增传递 crate。
+base64 = "0.22"
+toml = "0.8"          # 仅 fflocore-providers dev：校验生成的 provider 矩阵 TOML 合法性。已在 TZ 依赖图内
+
+# ---- 可观测 / 错误 / 异步 ----
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+thiserror = "2"
+
+# ---- P3a 可观测导出（全部已在 Cargo.lock，TZ 拉入；pin 复用 → 零新增传递 crate；默认 feature 对齐在树解析）----
+# metrics facade + Prometheus pull 端（FFLO 装全局 recorder，TZ 的 tensorzero_* 指标顺势流入）。
+metrics = "0.24"
+metrics-exporter-prometheus = "0.18"
+# OTLP tracing（P3a.2 用；自建 layer，**不依赖 tensorzero-otel** 这个 TZ crate，只用裸 otel crate；守边界）。
+opentelemetry = "0.32"
+opentelemetry_sdk = { version = "0.32", features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.32", features = ["grpc-tonic"] }
+opentelemetry-semantic-conventions = "0.32"
+tracing-opentelemetry = "0.33"
+async-trait = "0.1"   # trait 内 async fn 的 dyn 兼容（fflocore-kernel 的 ReliabilityKernel；与 TensorZero 同版本可复用缓存）
+futures = "0.3"       # 流式：内核 TZ chunk 流 → IR chunk 流（StreamExt::map/boxed）、L0 IR chunk 流 → SSE。已在 TZ 依赖图内
+# P3④ guardrail：PII/越狱正则。现为纯 TZ transitive（无 fflocore 直接声明）；提升为直接依赖 pin 在树版本（lock 1.12）→ 零新增 crate 名。
+regex = "1"
+
+# ---- HTTP 客户端（D 线端点探测）----
+# 复用 TZ 同款 reqwest 0.13（默认 rustls；root lock 实测 rustls 0.23 在图内、无 native-tls）。
+# 仅取 json（解析 /models）；其余 feature 由 TZ 并集补齐 → 零额外编译。boundary：reqwest 是普通 crate 非 TZ 类型。
+reqwest = { version = "0.13", features = ["json"] }
+# dev：mock 上游 HTTP server，把端点探测真值表冻成离线回归（不打真实上游）。
+wiremock = "0.6"
+
+# ---- 控制面 MCP（CF One 借鉴线②）----
+# 官方 MCP Rust SDK（modelcontextprotocol/rust-sdk，Apache-2.0）：stdio server + tool 宏 + schemars 入参 schema。
+# 仅 fflocore-admin-mcp（独立二进制）消费，特性取最小面（server/macros/transport-io/schemars），
+# 不开 http/auth/client 旁支——新增传递 crate 限于 rmcp 自身与 schemars/pastey 等少数几个。
+rmcp = { version = "2.0", features = ["server", "macros", "transport-io", "schemars"] }
+
+# ---- 持久化数据栈（P2a 引入；选型依据见 docs/adr/0001-data-stack-postgres-sqlx-redis.md）----
+# 复用 TZ 已在树版本（lock 实测 sqlx 0.9.0 / redis 1.2.2 / chrono 0.4.44），pin 对齐 → 新增传递 crate 近零。
+# TLS：对齐 TZ 的 sqlx `tls-rustls`（聚合名 → ring 后端，已在树），不引第二套加密后端、严禁 native-tls/openssl 污染纯 rustls 树。
+sqlx = { version = "0.9", features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "macros",
+    "migrate",
+    "chrono",
+    "rust_decimal",
+] }
+# redis 在此预置（限流 P2b.3 由 fflocore-metering 消费；P2a.1 的 fflocore-tenancy 不引用，故依赖图暂不纳入）。
+redis = { version = "1.2", features = [
+    "tokio-comp",
+    "connection-manager",
+    "tls-rustls",
+    "tokio-rustls-comp",
+] }
+# 时间戳（created_at / 审计 ts / 预算窗口）。serde 供领域结构跨 admin API 边界；其余 feature 经 TZ 并集已在树。
+chrono = { version = "0.4", features = ["serde"] }
+# P3b 留存：CH 连接串解析 + 凭证剥离（url）、用户名/密码 percent-decode（percent-encoding）。
+# 二者均在树（TZ/aws 传递依赖），声明为直接依赖零新增传递 crate。
+url = "2.5"
+percent-encoding = "2.3"
+# P3b.2 留存：S3/R2 冷存大对象（req/resp/thinking）。aws-sigv4 手签 REST + reqwest（不引 aws-sdk-s3）。
+# 四者均已在树（TZ 为 Bedrock 拉入 AWS 基座 + 凭证脱敏），pin 复用在树版本 → 零新增传递 crate。
+# 见 docs/adr/0003-retention-stack-clickhouse-s3.md D4。
+aws-sigv4 = "1.4"
+aws-credential-types = "1.2"
+aws-smithy-runtime-api = "1.12"
+secrecy = "0.10"
+# 精确货币（P2b.2 预算 NUMERIC）。已在树（TZ 传递，lock 1.42）+ sqlx-postgres 在 lock 已启用该 feature → 零新增传递 crate。
+# serde-with-str：提供 rust_decimal::serde::{str,str_option}，供 config BudgetSeed 的 amount/阈值 TOML 串化精确反序列化。
+rust_decimal = { version = "1", features = ["serde-with-str"] }
+# 鉴权热路径 TTL 缓存（P2a.2）：VirtualKey 解析的进程内缓存，避免 per-request PG 往返（risk High「鉴权热路径延迟」）。
+# moka 经 TZ 已在树（lock 0.12.15）；`future` = async 缓存，pin 对齐 → 零新增传递 crate。
+moka = { version = "0.12", features = ["future"] }
+# VirtualKey 的 key_hash 摘要（P2a.2）：SHA-256（RustCrypto，经 TZ 依赖图已在树 0.10.x）。绝不存 key 明文。
+sha2 = "0.10"

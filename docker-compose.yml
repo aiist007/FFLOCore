@@ -1,0 +1,111 @@
+# 本地开发栈（P2a 引入）：Postgres + Redis。
+#
+# 用途：跑 fflocore-tenancy 的 env-gated 行级隔离矩阵（及后续 P2b 计量/限流的触库测试）。
+#   docker compose up -d
+#   export FFLOCORE_TEST_DATABASE_URL=postgres://pantheon:pantheon_dev@127.0.0.1:5432/pantheon
+#   export FFLOCORE_TEST_REDIS_URL=redis://127.0.0.1:6379
+#   cargo test -p fflocore-tenancy --test isolation_matrix -- --ignored --nocapture
+#
+# 凭证红线：以下仅 **dev 弱口令**，绝不用于任何真实环境；真实 provider key 永不入库 / 入仓。
+# P2a.1 仅用 Postgres；Redis 为限流（P2b.3）预置，提前起栈免二次改 compose。
+# 默认只绑定本机回环，避免开发栈的弱口令数据库端口暴露到局域网；需要跨机调试时显式设置 DEV_BIND_IP。
+
+# ★项目名必须钉死★：卷的真实名是 `<项目名>_<卷名>`，项目名一变 = 全新空库（既有 org/vkey/预算/账本
+# 全部看不见，且容器 healthy、迁移干净跑完，像数据丢失而非配置错）。此前只靠 `.env` 的
+# COMPOSE_PROJECT_NAME 钉，但那份 .env 被 gitignore，且 **`--env-file` 是替换默认 .env 而非追加**——
+# 文档化的生产命令自己就绕过了它，回落成「当前目录 basename」（改名后 = fflocore；在 worktree 里
+# = worktree 目录名）。实证事故：docker volume ls 里已有 `great-kare-bfb8df_pantheon_minio` /
+# `objective-grothendieck-d714bd_pantheon_pg` 两套空卷，就是在 worktree 里起栈起出来的。
+# 顶层 name 的优先级低于 COMPOSE_PROJECT_NAME，故这行只在 .env 未被读到时兜底，不会覆盖现有钉子。
+name: rustpantheon
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pantheon
+      POSTGRES_PASSWORD: pantheon_dev
+      POSTGRES_DB: pantheon
+    ports:
+      - "${DEV_BIND_IP:-127.0.0.1}:5432:5432"
+    volumes:
+      - pantheon_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pantheon -d pantheon"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${DEV_BIND_IP:-127.0.0.1}:6379:6379"
+
+  # P3b.1 内容留存：ClickHouse（HTTP 8123 / native 9000），跑 fflocore-retention 的 env-gated 触库测试。
+  #   docker compose up -d clickhouse
+  #   export FFLOCORE_TEST_CLICKHOUSE_URL=http://pantheon:pantheon_dev@127.0.0.1:8123/pantheon
+  #   cargo test -p fflocore-retention --test clickhouse_roundtrip -- --ignored
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: pantheon
+      CLICKHOUSE_USER: pantheon
+      CLICKHOUSE_PASSWORD: pantheon_dev
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "${DEV_BIND_IP:-127.0.0.1}:8123:8123" # HTTP 接口（fflocore-retention 唯一使用的端口）
+      - "${DEV_BIND_IP:-127.0.0.1}:9009:9000" # native 协议——host 端口让到 9009，把标准 9000 留给 MinIO（FFLO 不走 native）
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # P3b.2 内容留存 full 档：MinIO（S3 兼容，仿 R2/S3）冷存 req/resp/thinking 大对象。
+  #   docker compose up -d minio createbuckets   # createbuckets 自动建 pantheon-retention 桶
+  #   export FFLOCORE_TEST_S3_ENDPOINT=http://127.0.0.1:9000 FFLOCORE_TEST_S3_BUCKET=pantheon-retention
+  #   export FFLOCORE_TEST_S3_ACCESS_KEY=pantheon FFLOCORE_TEST_S3_SECRET_KEY=pantheon_dev
+  #   cargo test -p fflocore-retention --test s3_roundtrip -- --ignored
+  minio:
+    image: minio/minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: pantheon
+      MINIO_ROOT_PASSWORD: pantheon_dev
+    ports:
+      - "${DEV_BIND_IP:-127.0.0.1}:9000:9000" # S3 API
+      - "${DEV_BIND_IP:-127.0.0.1}:9001:9001" # Web 控制台
+    volumes:
+      - pantheon_minio:/data
+
+  # 一次性建桶（mc 轮询 MinIO 就绪后建 pantheon-retention 桶即退出）。
+  createbuckets:
+    image: minio/mc
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until (mc alias set local http://minio:9000 pantheon pantheon_dev) do echo 'waiting for minio'; sleep 1; done;
+      mc mb --ignore-existing local/pantheon-retention;
+      exit 0;
+      "
+
+volumes:
+  # ★卷名显式钉死，不再依赖项目名前缀★：默认真实名 = `<项目名>_<键名>`，等于把数据身份
+  # 绑在项目名上——项目名一漂（`--env-file` 绕过 .env / 在 worktree 里起栈 / 有人加 `-p`），
+  # 卷就换成一套全新空的。#499 用顶层 `name:` 钉项目名只挡住了前两种，`-p` 仍能绕过；
+  # 在这里钉名才是根治：无论项目名是什么，data 永远落在同一个卷上。
+  # 名字取自现存卷（`docker volume ls` 实测），逐字匹配，不可改。
+  pantheon_pg:
+    name: rustpantheon_pantheon_pg
+  pantheon_minio:
+    name: rustpantheon_pantheon_minio

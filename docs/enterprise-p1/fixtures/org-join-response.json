@@ -1,0 +1,13 @@
+{
+  "org": { "id": "org-example", "name": "示例组织" },
+  "seat": {
+    "virtual_key_id": "vk_example",
+    "secret": "EXAMPLE_ONLY_NOT_A_REAL_CREDENTIAL",
+    "team_id": "team-example",
+    "project_id": "project-example"
+  },
+  "profile": {
+    "url": "https://gateway.example.com:8888/v1/org/profile",
+    "revision": 3
+  }
+}

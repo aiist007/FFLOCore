@@ -1,0 +1,898 @@
+# FFLOCore discovery —— 人工 override 层（最高优先级）。
+#
+# 兜底种子边缘错旗标 / 国产 /v1/models 缺 modality；每条按 (provider_id, model_id) 精确匹配，只覆写显式给出的字段。
+# 运行时挂载见 `Resolver::with_overrides`（自动加载进 Add-Provider 流程留 D3）。
+#
+# 字段取值：
+#   protocols        : chat | responses | anthropic_messages | gemini | embeddings
+#   reasoning        : none | plaintext | encrypted | signed
+#   reasoning_replay : keep | strip_text | strip_all | keep_signed   （A2：运行期跨轮回传行为，
+#                      覆写名字模式表；⚠️ model_id 须按**客户端 alias**（路由后 effective 基名）键入，
+#                      运行期查询是 model-only、与 provider_id 无关）
+#
+# 示例（取消注释启用）：
+# [[override]]
+# provider_id = "deepseek"
+# model_id = "deepseek-reasoner"
+# protocols = ["chat"]
+# vision = false
+# tools = true
+# reasoning = "plaintext"
+
+# ───────── 国产模型上下文/最大输出（models.dev 种子缺位，按官网 2026-06-10 人工核对录入） ─────────
+
+# MiniMax 开放平台 https://platform.minimaxi.com/docs/api-reference/api-overview
+# M3：上下文（输入+输出总和）1M，max_completion_tokens 上限 512K。
+[[override]]
+provider_id = "xyminimax"
+model_id = "MiniMax-M3"
+context_window = 1000000
+max_output = 524288
+
+# M2.7-highspeed：上下文 204800（输入+输出总和），输出上限同窗口。
+[[override]]
+provider_id = "xyminimax"
+model_id = "MiniMax-M2.7-highspeed"
+context_window = 204800
+max_output = 204800
+
+# DeepSeek 官方 https://api-docs.deepseek.com/zh-cn/quick_start/pricing：v4 系列上下文 1M、最大输出 384K。
+# ★replay 于 2026-08-23 由 strip_text 翻面为 keep★：V4 的 thinking 模式与 R1 范式**相反**——官方端点
+# 要求多轮把 reasoning_content 带回来。线上实证（prod 网关 deepseek-v4-flash → api.deepseek.com，
+# agent 工具往返一小时 545 发）：不回传即 400
+# `The reasoning_content in the thinking mode must be passed back to the API.`
+# 「多轮不回传」那条老范式只对 deepseek-reasoner / R1 成立（名字模式表规则 2 仍是 strip_text）。
+[[override]]
+provider_id = "deepseek"
+model_id = "deepseek-v4-flash"
+context_window = 1000000
+max_output = 393216
+reasoning_replay = "keep"
+
+# 商汤日日新转售的就是 DeepSeek-V4-Flash 本体，沿用 DeepSeek 官方规格：上下文 1M、最大输出 384K
+# （api-docs.deepseek.com/zh-cn/quick_start/pricing，与上方 deepseek 原生条目同口径）。
+# 注：此前误录为「裁短版 256K/64K」——经运营方核实商汤未裁短，按官方 1M 纠正。
+[[override]]
+provider_id = "sensenova"
+model_id = "deepseek-v4-flash"
+context_window = 1000000
+max_output = 393216
+# 推理档位值域（见文件末「推理档位值域」段的取值说明）：2026-08-16 实测，越界值 400 原文
+#   `field ReasoningEffort invalid, should be one of: low, medium, high, xhigh, none`
+# 并入本条而非另起 `[[override]]`——`Overrides::find` 取**首匹配**，同键新条目永不生效（同 -0731 replay 的处置）。
+reasoning_effort_levels = ["none", "low", "medium", "high", "xhigh"]
+
+# dev 路由：claude-fable-5 / claude-opus-4-8 → nvidia NIM 的 nemotron-3-ultra-550b-a55b。
+# models.dev 种子各 host 窗口不一（nvidia 第一方 1M，但 openrouter付费/ollama/venice 均 256K）——
+# 按独立 host 共识 + 与 step-3.7-flash 256K 齐平，收敛到 256K。
+[[override]]
+provider_id = "nvidia"
+model_id = "nvidia/nemotron-3-ultra-550b-a55b"
+context_window = 256000
+max_output = 65536
+
+# dev 路由：minimax-m3 → nvidia NIM 的 minimaxai/minimax-m3。规格同下方 MiniMax M3 空键条目
+# （官方 platform.minimax.io：1M 上下文 / 512K 输出；models.dev seed 误标 512K = anomalyco/models.dev#2070）。
+# 为何空键条目兜不住这条：那条键的是**官方名** `MiniMax-M3`，而 NIM 托管名是 `minimaxai/minimax-m3`
+# ——`model_caps_by_alias` 用 `resolve(primary, upstream)` 查（即 `("nvidia","minimaxai/minimax-m3")`），
+# 两个字符串不同故命不中，需按 NIM upstream 名单列一条（与上方 nemotron 同范式）。
+# replay 并入本条而非另立同键条目（find 取首个同键匹配，重复键互相遮蔽——文末教训）：MiniMax M 系
+# interleaved thinking 官方要求跨轮回传 reasoning → keep（来源见 A2 段 MiniMax 注释）。A2 段官方名
+# `MiniMax-M3` 条目兜不住这条——replay 查询同样字节精确大小写敏感，全小写托管名是另一字符串。
+[[override]]
+provider_id = "nvidia"
+model_id = "minimaxai/minimax-m3"
+context_window = 1000000
+max_output = 524288
+reasoning_replay = "keep"
+
+# dev 路由：claude-sonnet-5 / deepseek-v4-flash-0731 → nvidia NIM 的 deepseek-ai/deepseek-v4-flash-0731
+# （claude-sonnet-5 是虚拟别名，`model_caps_by_alias` 按主 provider 自动继承本条，别名自身不设 override）。
+# DeepSeek 官方 https://api-docs.deepseek.com/zh-cn/quick_start/pricing（2026-08-10 核对）：deepseek-v4-flash
+# 的当前「模型版本」即 DeepSeek-V4-Flash-0731，上下文 1M、输出最大 384K——与上方 deepseek/sensenova 基名条目同口径。
+# 键按 NIM upstream 名单列（与既有 (nvidia, deepseek-ai/deepseek-v4-flash) reasoning 条目是不同字符串，
+# 互不遮蔽——nemotron/minimaxai 同范式）。
+# replay 并入本条而非另立同键条目（find 取首个同键匹配，重复键互相遮蔽——文末教训）：V4 家族 thinking
+# 模式要求多轮回传 reasoning_content → keep（2026-08-23 官方端点实测，见上方 deepseek 基名条目）。
+# 运行期 alias 键与 claude-sonnet-5 刻意不补，见 A2 段 ⚠️ 注释。
+[[override]]
+provider_id = "nvidia"
+model_id = "deepseek-ai/deepseek-v4-flash-0731"
+context_window = 1000000
+max_output = 393216
+reasoning_replay = "keep"
+# 推理档位值域（见文末「推理档位值域」段）：2026-08-16 实测，越界值 400 原文
+#   `unknown variant \`bogus\`, expected one of \`none\`, \`minimal\`, \`low\`, \`medium\`, \`high\`, \`xhigh\`, \`max\``
+# 比商汤宽两档（多 `minimal` 与 `max`）——**同一个模型、同一条 failover 链的主备，值域却不同**，
+# 正是网关取链内交集的理由：`deepseek-v4-flash` 交集 = none/low/medium/high/xhigh（= 商汤那侧）。
+reasoning_effort_levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+
+# 商汤自研 https://platform.sensenova.cn：上下文 256K（最大输入 252K）、最大输出 64K。
+[[override]]
+provider_id = "sensenova"
+model_id = "sensenova-6.7-flash-lite"
+context_window = 262144
+max_output = 65536
+
+# SenseNova 6.8 Flash Lite Preview（2026-08-11 上线）：官方尚未单列 6.8 的窗口/最大输出（预览版，商汤
+# 只发了能力通稿），按用户拍板**沿用 6.7 Flash-Lite 同规格**（256K / 64K）——同代同档轻量多模态 Agent 模型。
+# 官方公布 6.8 正式版规格后须回来核对本条（缺则不假报，但这里是「已知同族最近值」而非臆造）。
+# vision 则**有 6.8 自己的直接依据**、非从 6.7 继承：8-11 通稿定位「全新多模态智能体模型」，明列「原生多模态
+# 融合：文本、图像、图表、文档、视频、应用界面」。不显式覆写的话，`flash-lite` 不匹配名字启发式的多模态信号
+# （classifier 只认 omni/vision/-vl/max）、商汤又无种子条目 → 落默认 vision=false，目录会把多模态模型显示成纯文本。
+# ★空 provider_id★——本模型还有 `#anthropic` 原生变体，由 sensenova-anthropic + sensenova1..5-anthropic
+# 六把轮换槽服务，具名 `sensenova` 键一个都命不中（`Overrides::find` 先精确、miss 才回落空键，resolver.rs:85-95）。
+[[override]]
+provider_id = ""
+model_id = "sensenova-6.8-flash-lite"
+context_window = 262144
+max_output = 65536
+vision = true
+
+# 商汤 SenseNova-U1 服务模型：官方 `/v1/models` 当前回报上下文 262144、输入 text、输出 image；
+# max_output 回报为空，故不臆造。模型页：https://www.sensenova.cn/models。
+[[override]]
+provider_id = "sensenova"
+model_id = "sensenova-u1-fast"
+context_window = 262144
+modalities_in = ["text"]
+modalities_out = ["image"]
+
+# SenseNova U1.5 Lite：官方模型页定位为统一图像生成/编辑模型；官方 `/v1/models` 当前回报上下文 262144、
+# 输入 text、输出 image，max_output 为空故不臆造。模型页：https://www.sensenova.cn/models。
+[[override]]
+provider_id = "sensenova"
+model_id = "sensenova-u1.5-lite"
+context_window = 262144
+modalities_in = ["text"]
+modalities_out = ["image"]
+
+# 小米 MiMo https://platform.xiaomimimo.com/docs/zh-CN/quick-start/model：v2.5/pro 上下文 1M、最大输出 128K。
+[[override]]
+provider_id = "mimo"
+model_id = "mimo-v2.5"
+context_window = 1000000
+max_output = 131072
+
+[[override]]
+provider_id = "mimo"
+model_id = "mimo-v2.5-pro"
+context_window = 1000000
+max_output = 131072
+
+# MiMo 语音系列（同上规格页）：asr 8K/2K；tts 系列 8K/8K。
+[[override]]
+provider_id = "mimo"
+model_id = "mimo-v2.5-asr"
+context_window = 8192
+max_output = 2048
+
+[[override]]
+provider_id = "mimo"
+model_id = "mimo-v2.5-tts"
+context_window = 8192
+max_output = 8192
+modalities_in = ["text"]
+modalities_out = ["audio"]
+pricing = { currency = "cny", provenance = "native_official", output_per_character = 0.0, as_of = "2026-09-03", source_url = "https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode" }
+
+[[override]]
+provider_id = "mimo"
+model_id = "mimo-v2.5-tts-voiceclone"
+context_window = 8192
+max_output = 8192
+modalities_in = ["text"]
+modalities_out = ["audio"]
+pricing = { currency = "cny", provenance = "native_official", output_per_character = 0.0, as_of = "2026-09-03", source_url = "https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode" }
+
+[[override]]
+provider_id = "mimo"
+model_id = "mimo-v2.5-tts-voicedesign"
+context_window = 8192
+max_output = 8192
+modalities_in = ["text"]
+modalities_out = ["audio"]
+pricing = { currency = "cny", provenance = "native_official", output_per_character = 0.0, as_of = "2026-09-03", source_url = "https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode" }
+
+# 私有化部署 qwen（local-qwen 通道）：按 Qwen3.6-Plus 口径（用户拍板）。上下文 1M、最大输出 64K。
+# https://help.aliyun.com/zh/model-studio/coding-plan-faq
+[[override]]
+provider_id = "local-qwen"
+model_id = "qwen"
+context_window = 1000000
+max_output = 65536
+
+# ───────── A2：reasoning 跨轮回传行为（闭 MATRIX 覆盖缺口；matrix_reasoning_kind_consistent_with_runtime_strip 守闸） ─────────
+#
+# 这些模型 discovery（种子信号）判为 Plaintext/Signed reasoning，但名字模式表（fflocore-ir policy.rs）
+# 无规则 → 运行期落默认 StripAll。逐模型显式定回传行为：
+# - strip_text：剥明文留占位——DeepSeek-R1/Qwen/GLM 等「reasoning_content 多轮不回传」API 范式（回传报错/降质，
+#   LiteLLM #27946 族），及无官方回传文档的保守默认。
+# - keep：MiniMax M2 系列 interleaved thinking **官方要求**跨轮回传 reasoning，否则 agentic 性能受损
+#   （https://www.minimax.io/news/why-is-interleaved-thinking-important-for-m2 ·
+#    https://platform.minimax.io/docs/guides/text-m3-function-call）；**DeepSeek V4 家族同属 keep 侧**
+#   ——thinking 模式不回传 reasoning_content 直接 400（2026-08-23 官方端点实测，与同厂 R1 范式相反）。
+#
+# 键纪律：运行期查询 model-only（与 provider 无关），同名跨家条目一条通吃；alias ≠ upstream 名时两键各一条
+# （alias 是运行期 model_hint 键、upstream 名是目录解析键）。
+
+# Google Gemini 2.5 Pro：thinking 模型；经 chat shim 线无 thoughtSignature 通道，明文不回传。
+[[override]]
+provider_id = "google"
+model_id = "gemini-2.5-pro"
+reasoning_replay = "strip_text"
+
+# DeepSeek V4 家族（thinking 模式要求多轮回传 reasoning_content，2026-08-23 官方端点实测 400）——
+# upstream 名键。注：R1/reasoner 是反向范式（回传即拒），不在本段。
+[[override]]
+provider_id = "nvidia"
+model_id = "deepseek-ai/deepseek-v4-flash"
+reasoning_replay = "keep"
+
+# 同族 -0731 日期后缀版：dev 活配置两别名（claude-sonnet-5 / deepseek-v4-flash-0731）实际路由的 NIM
+# 端点名带 -0731；名字模式表现有 V4 家族规则（`deepseek…-v4…` → Keep）已兜得住它，此条按 A2 显式补齐——
+# 该串在 MATRIX/models.dev 种子之外，reasoning 缺口守卫与 console 提示都看不见它。
+# upstream 名键 (nvidia, deepseek-ai/deepseek-v4-flash-0731)
+# 的 replay 已并入上方 ctx 条目（find 首匹配纪律）；此处补运行期 alias 键——replay 查询用 model_hint
+# 原串，不走 `model_caps_by_alias` 的别名继承。
+# ⚠️ 同挂此后端的 claude-sonnet-5 别名**刻意不补**：replay 查询 model-only、prod 配置同名别名指真
+# Anthropic（签名 thinking 须回传 = keep_signed），名字模式表 claude 规则对两环境恰好都对；
+# 在此补 deepseek 侧决策反而会打到 prod 的真 Anthropic 语义。claude-fable-5/claude-opus-5 同理。
+[[override]]
+provider_id = "nvidia"
+model_id = "deepseek-v4-flash-0731"
+reasoning_replay = "keep"
+
+[[override]]
+provider_id = "baseten"
+model_id = "deepseek-ai/DeepSeek-V3.1"
+reasoning_replay = "strip_text"
+# DeepSeek V3.1 官方 128K（baseten host seed 给 164000 个别近似值）→ 收敛 131072。
+context_window = 131072
+
+# 同上——客户端 alias 键。
+[[override]]
+provider_id = "baseten"
+model_id = "baseten-deepseek-v3.1"
+reasoning_replay = "strip_text"
+
+# V4 家族（转售 host 同样按 DeepSeek 官方 thinking 范式回传，见上方 deepseek 基名条目）。
+[[override]]
+provider_id = "gmicloud"
+model_id = "deepseek-ai/DeepSeek-V4-Pro"
+reasoning_replay = "keep"
+
+[[override]]
+provider_id = "gmicloud"
+model_id = "gmi-deepseek-v4-pro"
+reasoning_replay = "keep"
+
+# Qwen 家族（DashScope 范式：reasoning_content 多轮不回传）。
+[[override]]
+provider_id = "nebius"
+model_id = "Qwen/Qwen3-235B-A22B-Instruct-2507"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "nebius"
+model_id = "nebius-qwen3-235b"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "digitalocean"
+model_id = "alibaba-qwen3-32b"
+reasoning_replay = "strip_text"
+# Qwen3-32B 官方 128K（digitalocean host seed 给 131000 近似）→ 收敛 131072。
+context_window = 131072
+
+[[override]]
+provider_id = "digitalocean"
+model_id = "do-qwen3-32b"
+reasoning_replay = "strip_text"
+
+# GLM（智谱范式：reasoning_content 多轮不回传）。
+[[override]]
+provider_id = "zhipu"
+model_id = "glm-4.6"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "zai"
+model_id = "zai-glm-4.6"
+reasoning_replay = "strip_text"
+
+# zai-glm-5.2（alias ≠ 上游名 glm-5.2，空键 glm-5.2 条目覆盖不到 alias 键的运行期评估）——同族同范式。
+[[override]]
+provider_id = "zai"
+model_id = "zai-glm-5.2"
+reasoning_replay = "strip_text"
+
+# MiniMax M2.7：interleaved thinking 官方要求跨轮回传（来源见段首）→ keep。
+[[override]]
+provider_id = "vultr"
+model_id = "MiniMaxAI/MiniMax-M2.7"
+reasoning_replay = "keep"
+
+[[override]]
+provider_id = "vultr"
+model_id = "vultr-minimax-m2.7"
+reasoning_replay = "keep"
+
+# MiniMax-M3（mimimax.cn 第三方 OpenAI 兼容中继）：同 M2 系列 interleaved thinking，官方要求跨轮
+# 回传 reasoning（来源见段首 text-m3-function-call）→ keep。alias（Minimax-M3）≠ upstream（MiniMax-M3）
+# 名，按键纪律两键各一条。context_window/max_output 显式带上 1M/512K：具名 "minimax" 键精确命中本条，
+# 会遮蔽下方空键兜底，故同步补 context，免 metering/live-models 经 minimax 键漏到 seed 的 512K。
+[[override]]
+provider_id = "minimax"
+model_id = "MiniMax-M3"
+reasoning_replay = "keep"
+context_window = 1000000
+max_output = 524288
+
+[[override]]
+provider_id = "minimax"
+model_id = "Minimax-M3"
+reasoning_replay = "keep"
+
+# dev 活配置运行期 alias 键：`minimax-m3` **全小写**（providers.dev.toml，路由 nvidia/opencode），与上方
+# 官方名 `MiniMax-M3` / `Minimax-M3` 是不同字节串。replay 查询用 model_hint 原串（A4 路由后 effective
+# 基名，`minimax-m3#anthropic` 变体已剥 `#proto` 后缀、同落此键）、字节精确大小写敏感，且**不走**
+# `model_caps_by_alias` 的别名继承——上面两条兜不住 → 开 FFLOCORE_STRIP_REASONING_HISTORY 会落默认
+# StripAll，把官方要求 keep 的模型反向剥净。NIM upstream 名键 (nvidia, minimaxai/minimax-m3) 的 replay
+# 已并入上方国产 ctx 段既有条目（find 首匹配纪律，不另立同键条目）。
+[[override]]
+provider_id = "nvidia"
+model_id = "minimax-m3"
+reasoning_replay = "keep"
+
+# 其余无官方回传文档的 reasoning 模型：保守 strip_text（避免 #27946，占位保留 reasoning 痕迹）。
+[[override]]
+provider_id = "stepfun"
+model_id = "step-2-16k"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "ovhcloud"
+model_id = "gpt-oss-120b"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "ovhcloud"
+model_id = "ovhcloud-gpt-oss-120b"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "upstage"
+model_id = "solar-pro2"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "sarvam"
+model_id = "sarvam-105b"
+reasoning_replay = "strip_text"
+
+[[override]]
+provider_id = "inception"
+model_id = "mercury-2"
+reasoning_replay = "strip_text"
+
+# ───────── ADR 0017 生成类标的价格（官方刊例价，token/按秒维度由计量 sink 消费） ─────────
+#
+# Gemini 3 Pro Image（Nano Banana Pro，gemini-3-pro-image）出图按 token 计费：输入文本 $2/M、
+# 输出图像 token $120/M（Google 官方刊例 https://ai.google.dev/gemini-api/docs/pricing，2026-06-16 核对：
+# 图像输出 $120/1M tokens；1K/2K 图=1120 tok≈$0.134、4K=2000 tok≈$0.24，逐位反推一致）。
+# ⚠️ 键 provider_id = ""：genmedia 旁路出图不归 TZ 单 provider 映射（行 provider=None），计量 sink 走
+#    resolve("", model) 查价（与 Veo 视频按 model-only 命中 litellm 同理）；空 provider 仅本条 + 该 model 命中，
+#    不波及 chat failover 的 provider=None 行（model 名不同）。真机 token 口径已验（commit 5cbca7a，
+#    candidatesTokenCount = 图像输出 token）；provenance=closed_loop_probe（真机闭环确认计费口径 + 官方刊例率）。
+[[override]]
+provider_id = ""
+model_id = "gemini-3-pro-image"
+pricing = { currency = "usd", provenance = "closed_loop_probe", input = 2.0, output = 120.0, as_of = "2026-06-16", source_url = "https://ai.google.dev/gemini-api/docs/pricing" }
+
+# Doubao-Seedance-1.0-pro-fast（火山方舟 doubao-seedance-1-0-pro-fast-251015）视频生成按**输出视频 token** 计费：
+# 4.20 元/百万 tokens（火山方舟官网刊例 https://www.volcengine.com/product/ark，2026-06-16 核对：在线推理
+# doubao-seedance-1.0-pro-fast = 4.20 元/百万tokens，离线/批量 2.10；我们走同步 submit+poll = 在线推理）。
+# Seedance 1.x token 估算公式 (宽×高×帧率×时长)/1024，准确用量以上游 usage 字段为准。逐位反推一致：
+# 1080p/5s = 1920×1080×24×5/1024 = 243000 tok × 4.20/M ≈ ¥1.02（吻合官网「5 秒 1080P 平均成本不到 1.03 元」）；
+# 480p/4s ≈ 39285 tok（#189 真机 completion_tokens 实测，commit 3c21e46）× 4.20/M ≈ ¥0.165。
+# ⚠️ 键 provider_id = ""：同上图像条目——genmedia 旁路视频不归 TZ 单 provider 映射（行 provider=None）、
+#    billed_seconds=None（非按秒计费，仅 Veo 按秒）→ 计量 sink 走 resolve("", model) + token cost() 查价。
+#    Seedance 只报 completion_tokens → 映射 output_tokens（input=0），故只配 output 率；仅本条 + 该 model 命中。
+#    provenance=native_official：4.20 是火山方舟官网 CNY 刊例价（#189 真机闭环另证 token 口径一致）。
+[[override]]
+provider_id = ""
+model_id = "doubao-seedance-1-0-pro-fast-251015"
+pricing = { currency = "cny", provenance = "native_official", output = 4.20, as_of = "2026-06-16", source_url = "https://www.volcengine.com/product/ark" }
+modalities_in = ["text", "image"]
+modalities_out = ["video"]
+
+# Doubao-Seedance-2.0（火山方舟 doubao-seedance-2-0-260128）视频生成同按**输出视频 token** 计费：
+# 文/图生视频（无视频输入）= 46 元/百万 tokens（火山方舟官网 CNY 刊例，2026-06-16 三源交叉核：官网定价表
+# 480p/720p=46、新浪财经引官网「不含视频输入 46 元/百万tokens」、社区实现 0.046 元/千 token）。
+# ⚠️ 双率里仅 46 适用：v2.0 另有「视频生视频（含视频输入/编辑）28 元/M」，但本网关只暴露 T2V + 图片首帧 i2v
+#    （无视频输入）→ 恒走 46 单率，单率 output 即如实；v2.0 仅出 480p/720p（无 1080p），两档同 46，无须分档。
+# 契约：v2.0 沿用 v1.0 同一 ARK task API（content 数组 + 可选 role:first_frame）——官方 SDK 指南示例对
+#    doubao-seedance-2-0-260128 明确接受 role:first_frame/last_frame → build_submit 无需按代不同分支。
+# ⚠️ 非独立真机闭环核（本账号未开通 v2.0）：价取官网刊例 + 同族 v1.0(#189) 已真机验同一 task API 契约 +
+#    completion_tokens 计费口径推断（provenance=native_official 指官网 CNY 刊例率，非真机口径标记）。日后开通真机核
+#    若发现 v2.0 把可计费 token 拆到 prompt_tokens（parse_poll 硬置 input=0、只读 completion_tokens），须补 input 率。
+[[override]]
+provider_id = ""
+model_id = "doubao-seedance-2-0-260128"
+pricing = { currency = "cny", provenance = "native_official", output = 46.00, as_of = "2026-06-16", source_url = "https://www.volcengine.com/product/ark" }
+modalities_in = ["text", "image"]
+modalities_out = ["video"]
+
+# Google Veo 3.1：官方视频文档给出按秒价格 $0.40/s；同时把模型/能力字段固化到空键，
+# 让旁路 genmedia 以及经中转的设置预检都能看到同一份有来源的元数据。
+[[override]]
+provider_id = ""
+model_id = "veo-3.1-generate-preview"
+context_window = 480
+max_output = 8192
+modalities_in = ["text", "image"]
+modalities_out = ["video"]
+pricing = { currency = "usd", provenance = "native_official", output_per_second = 0.4, as_of = "2026-09-03", source_url = "https://ai.google.dev/gemini-api/docs/video" }
+
+# 文生音 TTS（小米 MiMo `mimo-v2.5-tts` 系列）按**字符**计费（ADR 0017 D4 非 token 维度，对偶视频按秒）。
+# 官方接入文档当前标注 TTS「Price Free (limited time)」，所以免费也要显式记为每字符 0，不能留作缺价；
+# 付费后只需按官网更新三组 output_per_character，不改变计费代码。来源：
+# https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode（2026-09-03 核对）。
+# 具名键和空 provider 键都登记：前者供模型库/设置页展示，后者供 genmedia 旁路预算闸与计量 sink 命中。
+[[override]]
+provider_id = ""
+model_id = "mimo-v2.5-tts"
+context_window = 8192
+max_output = 8192
+modalities_in = ["text"]
+modalities_out = ["audio"]
+pricing = { currency = "cny", provenance = "native_official", output_per_character = 0.0, as_of = "2026-09-03", source_url = "https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode" }
+
+[[override]]
+provider_id = ""
+model_id = "mimo-v2.5-tts-voiceclone"
+context_window = 8192
+max_output = 8192
+modalities_in = ["text"]
+modalities_out = ["audio"]
+pricing = { currency = "cny", provenance = "native_official", output_per_character = 0.0, as_of = "2026-09-03", source_url = "https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode" }
+
+[[override]]
+provider_id = ""
+model_id = "mimo-v2.5-tts-voicedesign"
+context_window = 8192
+max_output = 8192
+modalities_in = ["text"]
+modalities_out = ["audio"]
+pricing = { currency = "cny", provenance = "native_official", output_per_character = 0.0, as_of = "2026-09-03", source_url = "https://platform.xiaomimimo.com/docs/zh-CN/integration/roocode" }
+
+# ───────── 缺失 context_window 的模型补全（2026-06-25） ─────────
+
+# xAI Grok-4：上下文 256K（官方文档 2025-07）
+[[override]]
+provider_id = "xai"
+model_id = "grok-4"
+context_window = 262144
+
+# Cohere Command R+：上下文 128K（官方文档 2024-08）
+[[override]]
+provider_id = "cohere"
+model_id = "cohere-command-r-plus"
+context_window = 131072
+
+# AI21 Jamba Large：上下文 256K（官方文档 2024-10）
+[[override]]
+provider_id = "ai21"
+model_id = "ai21-jamba-large"
+context_window = 262144
+
+# 零一万物 Yi-Lightning：上下文 16K（官方文档 2024-10）
+[[override]]
+provider_id = "yi"
+model_id = "yi-lightning"
+context_window = 16384
+
+# 讯飞星火 Spark Max：上下文 128K（官方文档 2025-01）
+[[override]]
+provider_id = "iflytek"
+model_id = "spark-max"
+context_window = 131072
+
+# 豆包 Seed 2.0 Pro：上下文 256K input / 128K output（火山方舟 2026-02）
+[[override]]
+provider_id = "doubao"
+model_id = "doubao-seed-2-0-pro-260215"
+context_window = 262144
+max_output = 131072
+
+# 豆包 Seed 1.6 Thinking：上下文 128K（火山方舟 2026-03）
+[[override]]
+provider_id = "doubao"
+model_id = "doubao-seed-1.6-thinking"
+context_window = 131072
+
+# 百度文心 ERNIE 4.0 8K：上下文 8K（名称明确）
+[[override]]
+provider_id = "ernie"
+model_id = "ernie-4.0-8k"
+context_window = 8192
+
+# 月之暗面 Moonshot v1 8K：上下文 8K（名称明确）
+[[override]]
+provider_id = "moonshot"
+model_id = "moonshot-v1-8k"
+context_window = 8192
+
+# Fireworks GPT-OSS 120B：上下文 128K（估算）
+[[override]]
+provider_id = "fireworks"
+model_id = "fireworks-gpt-oss-120b"
+context_window = 131072
+
+# Together DeepSeek V3：上下文 64K（DeepSeek V3 官方规格）
+[[override]]
+provider_id = "together"
+model_id = "together-deepseek-v3"
+context_window = 65536
+
+# Novita DeepSeek V3：上下文 64K（DeepSeek V3 官方规格）
+[[override]]
+provider_id = "novita"
+model_id = "novita-deepseek-v3"
+context_window = 65536
+
+# GitHub Models GPT-4o：上下文 128K（OpenAI 官方规格）
+[[override]]
+provider_id = "githubmodels"
+model_id = "github-gpt-4o"
+context_window = 131072
+
+# 七牛云 MiniMax M1：上下文 128K（估算）
+[[override]]
+provider_id = "qiniu"
+model_id = "qiniu-minimax-m1"
+context_window = 131072
+
+# iFlow DeepSeek V3.2：上下文 128K（DeepSeek V3.2 官方规格）
+[[override]]
+provider_id = "iflow"
+model_id = "iflow-deepseek-v3.2"
+context_window = 131072
+
+# Ionet Qwen3 Next 80B：上下文 128K（估算）
+[[override]]
+provider_id = "ionet"
+model_id = "ionet-qwen3-next-80b"
+context_window = 131072
+
+# MiniMax M3：1M 上下文 / 512K 输出（官方 platform.minimax.io；models.dev seed 误标 512K = 已知 bug
+# anomalyco/models.dev#2070）。空键兜底关键：目录 get_models 对一方厂商按 **slug** 展开 seed（minimax→
+# minimax-cn），故 resolve("minimax-cn","MiniMax-M3") 命不中具名 "minimax" 键、漏到 seed 的 512K；空键
+# 经 Overrides::find 回退令任意 provider（minimax-cn 展开 / 矩阵兜底 / xyminimax 中继）都覆盖到 1M。
+[[override]]
+provider_id = ""
+model_id = "MiniMax-M3"
+context_window = 1000000
+max_output = 524288
+
+# ═════ 中转站（relay，如 nebula）经手的国产新模型 —— 上下文/最大输出，空 provider 兜底键 ═════
+# 与 native_prices 同理：这些模型经中转站单 provider 接入（provider 名 = 中转站名 ≠ 厂商 slug），按具名键
+# 查不到能力。键入 provider=""（空兜底），配合 Overrides::find 的空键回退，令官网上下文规格对任意端点生效。
+# model_id 按**网关别名**（providers.dev.toml 的 `[models."<alias>"]`）。max_output 仅官网明列时录，不臆造。
+
+# 智谱 GLM-5.2：1M 上下文（open.bigmodel.cn 2026-06-28「支持真正可用的 1M 上下文」）。
+# reasoning_replay：2026-08-08 seed 刷新后 models.dev 标其 reasoning=true → A2 守卫要求显式决策；
+# 按智谱范式（reasoning_content 多轮不回传，同上方 glm-4.6 条）取 strip_text。空键令矩阵
+# (zhipu, glm-5.2) 与 alias 键同时命中。
+[[override]]
+provider_id = ""
+model_id = "glm-5.2"
+context_window = 1000000
+reasoning_replay = "strip_text"
+
+# 阿里 Qwen3.7-Max：上下文 1M、最大输出 64K（阿里云百炼 2026-06-28 用户核录）。
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-max"
+context_window = 1000000
+max_output = 65536
+
+# 阿里 Qwen3.7-Max 日期快照（2026-05-17/05-20/06-08）+ preview：规格同 qwen3.7-max 基名——阿里云百炼
+# 日期快照命名惯例（model-YYYY-MM-DD = 基名某日固定版本，上下文/最大输出同基名）。空键兜底任意渠道。
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-max-2026-05-17"
+context_window = 1000000
+max_output = 65536
+
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-max-2026-05-20"
+context_window = 1000000
+max_output = 65536
+
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-max-2026-06-08"
+context_window = 1000000
+max_output = 65536
+
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-max-preview"
+context_window = 1000000
+max_output = 65536
+
+# 阿里 Qwen3.7-Plus（+ 日期快照 2026-05-26）：阿里云百炼 qwen-plus 自 2025-08-01 起支持 1M 上下文
+# （历史 128K，help.aliyun.com/zh/model-studio/models）。max_output 官网按上下文阶梯计费未单列 → 留空。
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-plus"
+context_window = 1000000
+
+[[override]]
+provider_id = ""
+model_id = "qwen3.7-plus-2026-05-26"
+context_window = 1000000
+
+# 阿里 Qwen3.8-Max：官方模型信息页 https://help.aliyun.com/zh/model-studio/qwen3-8-max（2026-08-10 核对）
+# 「上下文长度 1000000 · 最大输出长度 131072（思考/非思考模式同值）」。dev 经 opencode 中转路由
+# （provider 名 ≠ 厂商 slug，具名键永 miss）→ 空键兜底；`qwen3.8-max#anthropic` 变体 upstream 同名一并命中。
+# reasoning_replay 并入本条（find 首匹配纪律）：名字模式表 `-max` 后缀规则是 **DeepSeek thinking 后缀轨**
+# （fflocore-ir policy.rs），qwen3.8-max 骑上它会被误判 Keep——与 Qwen 家族 DashScope 范式相悖
+# （reasoning_content 多轮不回传，同 A2 段 Qwen 条目）→ 显式 strip_text 压过名字模式表。
+# replay 查询 model-only，空键条目同样命中运行期 alias。
+[[override]]
+provider_id = ""
+model_id = "qwen3.8-max"
+context_window = 1000000
+max_output = 131072
+reasoning_replay = "strip_text"
+
+# DeepSeek-V4-Pro：DeepSeek 官方 v4 系列上下文 1M、最大输出 384K（api-docs.deepseek.com/zh-cn/quick_start/pricing，
+# 同 deepseek-v4-flash 口径）。dev 配置经 qwen/deepseek 多渠道轮转 → 空键兜底任意 provider。
+[[override]]
+provider_id = ""
+model_id = "deepseek-v4-pro"
+context_window = 1000000
+max_output = 393216
+
+# 火山 豆包 doubao-seed-2.1-pro/turbo：上下文 256K（volcengine 价目「输入长度 [0,256]」千token 档推得，
+# 与 doubao-seed 系列 256K 规格一致）。max_output 官网未单列 → 留空。
+[[override]]
+provider_id = ""
+model_id = "doubao-seed-2-1-pro-260628"
+context_window = 262144
+
+[[override]]
+provider_id = ""
+model_id = "doubao-seed-2-1-turbo-260628"
+context_window = 262144
+
+# 月之暗面 Kimi K2.7 Code（及高速版 highspeed，同模型）：上下文 256K、仅思考模式
+# （platform.kimi.com/docs/pricing/chat-k27-code 2026-06-28：「模型上下文长度 256k，支持长思考」）。
+# max_output 官网未单列 → 留空。
+[[override]]
+provider_id = ""
+model_id = "kimi-k2.7-code"
+context_window = 262144
+
+[[override]]
+provider_id = ""
+model_id = "kimi-k2.7-code-highspeed"
+context_window = 262144
+
+# 阶跃星辰 Step 3.7 Flash：256K 上下文（platform.stepfun.com / modelscope，2026-05-29 发布，196B 参数
+# 多模态 Agent 模型，原生 256k context）。空键兜底令 stepfun 原生矩阵代表项 resolve("stepfun","step-3.7-flash")
+# 命中（dev 经 nvidia NIM 的别名 "stepfun-ai/step-3.7-flash" 是另一字符串，不在此覆盖）。
+[[override]]
+provider_id = ""
+model_id = "step-3.7-flash"
+context_window = 262144
+# reasoning_replay：2026-08-08 seed 刷新后 models.dev 标其 reasoning=true → A2 守卫要求显式决策；
+# 阶跃 OpenAI 兼容 API 同 reasoning_content 范式（推理内容多轮不回传）→ strip_text。
+reasoning_replay = "strip_text"
+
+# ───────── models.dev 多 host 窗口不一 → seed 取了非共识值，收敛到共识标准窗口（同 #322 nemotron 套路） ─────────
+# models.dev.json 同一模型常有几十个不同 host 条目、context 各异（如 glm-5 有 200000/202752/204800/198000…），
+# seed 解析取到了少数派怪值（202752=198×1024、1050000、164000、131000…）→ 展示出 203K/1.1M 等非标档。
+# 按「多 host 共识 + 厂商官网」收敛。注：qwen-vl-ocr(34096)/qwen3-asr-flash(53248) 是阿里 OCR/ASR 官方真值、
+# 各 host 一致，属真实窗口、不在此收敛；图像生成类 context=0 经 seed.rs filter(>0) → None（展示「—」）。
+
+# OpenAI GPT-5.4/5.5 系列：收敛到 1M（多 host 有 1000000；1050000 是少数派、展示 1.1M）。
+[[override]]
+provider_id = "openai"
+model_id = "gpt-5.4"
+context_window = 1000000
+
+[[override]]
+provider_id = "openai"
+model_id = "gpt-5.4-pro"
+context_window = 1000000
+
+[[override]]
+provider_id = "openai"
+model_id = "gpt-5.5"
+context_window = 1000000
+
+[[override]]
+provider_id = "openai"
+model_id = "gpt-5.5-pro"
+context_window = 1000000
+
+# 智谱 GLM-5 / GLM-5.1 + 通义 qwen3.6-max-preview（经百炼/qwen host）：⚠️ catalog 展开按
+# seed_slug_for("qwen")="alibaba-cn" 解析能力（catalog.rs:107），故 override provider_id 必须用 slug
+# "alibaba-cn" 而非矩阵 provider_key "qwen"，否则 find 不命中。models.dev 多 host：glm 系 200K
+# （202752=198×1024 是少数派）→ 收敛 204800；qwen3.6-max 256K（245800 少数派）→ 262144。
+[[override]]
+provider_id = "alibaba-cn"
+model_id = "glm-5"
+context_window = 204800
+
+[[override]]
+provider_id = "alibaba-cn"
+model_id = "glm-5.1"
+context_window = 204800
+
+[[override]]
+provider_id = "alibaba-cn"
+model_id = "qwen3.6-max-preview"
+context_window = 262144
+
+# 注：baseten deepseek-ai/DeepSeek-V3.1 与 digitalocean alibaba-qwen3-32b 的 context（均→131072）已并入
+# 上方各自既有的 reasoning_replay override 条目——find 取首个匹配，新增重复键会被旧条目遮蔽（教训）。
+
+# Qwen2.5-72B-Instruct（SiliconFlow host）：部署窗口 32K（33000≈32768 近似）→ 32768。
+[[override]]
+provider_id = "siliconflow"
+model_id = "Qwen/Qwen2.5-72B-Instruct"
+context_window = 32768
+
+# ───────── Claude Sonnet 5：刊例价纠偏（种子快照带的是促销价）─────────
+#
+# LiteLLM 快照给 claude-sonnet-5 的是 **introductory 促销价** $2/$10。Anthropic 官方定价页原文：
+# "Introductory pricing of $2/$10 per million input/output tokens is in effect through August 31, 2026,
+#  after which the standard pricing of $3/$15 per million input/output tokens will take effect."
+# 按本仓计价口径①「促销价不录，录刊例原价」→ 覆盖为 standard $3/$15。cache 写 $3.75 / 读 $0.30 同为
+# 官方定价页逐格列出的值（非按 1.25×/0.1× 倍率推算）。
+#
+# ⚠️ 不覆盖 = 定时炸弹：促销 2026-08-31 到期后，快照里那份 $2/$10 就地变成**少收一半**，
+#    要等下一次 seed 刷新才会纠正；本条把它钉在刊例价上，与促销起止无关。
+# ⚠️ 键 provider_id = "anthropic"（矩阵 provider_key，K1），**刻意不用空键**：空键兜底会被
+#    `claude-sonnet-5` 这个挂国产后端的虚拟别名查价命中，而本条 provenance=native_official(rank4)
+#    与其上游国产原生价平级 → 按 `cost::effective_pricing` 的平级保别名规则，假模型反会按
+#    Anthropic 美元价落账并逃逸 CNY 预算聚合。具名键只服务真 Anthropic 接入，不波及别名。
+[[override]]
+provider_id = "anthropic"
+model_id = "claude-sonnet-5"
+# 目录能力补录（该模型为矩阵 anthropic 代表项，models.dev 种子尚无此模型，缺此两值目录行无 ctx 显示）：
+# 官方 docs.claude.com 模型页 / Models API：context 1M（max_input_tokens=1000000）、max output 128K（max_tokens=128000）。
+context_window = 1000000
+max_output = 128000
+pricing = { currency = "usd", provenance = "native_official", input = 3.0, output = 15.0, cache_write = 3.75, cache_read = 0.30, as_of = "2026-08-07", source_url = "https://platform.claude.com/docs/en/about-claude/pricing" }
+
+# ───────── dev 活配置新上架 / 换链模型的上下文与最大输出（2026-09-16 官网核对） ─────────
+#
+# 背景：`config/providers.dev.toml` 新上架的别名，上游多是**中转站**（provider 名 = 中转站名 ≠ 厂商 slug，
+# models.dev 种子连这个 provider 键都没有）⇒ 种子查空、目录与 `/v1/models` 给不出上下文窗口，
+# 守卫 `every_live_dev_model_has_context_window`（`crates/fflocore-gateway/src/admin/tests.rs`）**会红**。
+#
+# 键法：**省略 provider_id = 空键兜底**。`Resolver::find` 在同键具名条目 miss 后回落空键 (`"", model`)，
+# 这条回退正是为「中转站单 provider 接入」设的（见 resolver.rs 的 find 注释）；`model_id` 逐字照
+# `providers.dev.toml` 的 `model_name`（**大小写敏感**，如 `LongCat-2.0:free` 不可写成小写）。
+#
+# 数字纪律：只录**官网/一手文档明列**者；官网没列 max_output 的留空，不拿聚合站二手值充数。
+# （价目在同批改动的 `config/discovery/native_prices.cn.toml` 新段。）
+
+# DeepSeek-V4.1-Flash。官方价目页 api-docs.deepseek.com/zh-cn/quick_start/pricing（2026-09-16 直抓原文）：
+# 「上下文长度 1M」「输出长度 最大 384K」；同页脚注(1)：模型名请用 **`deepseek-flash`**，旧名
+# `deepseek-v4-flash` 仍可调用但由本模型服务。★网关侧一律用官网名 `deepseek-flash`★（别名、价目、
+# 运行期 overlay 同键）。下面两条是**同一个模型的两个入栈键**，不是两个模型：
+#   ① `deepseek-flash` —— deepseek 原厂腿（tz_type=deepseek）的出栈名，也是全部对外键；
+#   ② `deepseek/deepseek-v4.1-flash` —— **command 中转腿的出栈名**（中转站自己的 id 形态，
+#      commandcode 模型清单页列的就是这个带厂商前缀的串，页内没有裸 `deepseek-flash`）。
+#      本条只为让目录/守卫按 `resolve(主 provider, 上游 model_name)` 解析时命中窗口——删掉它，
+#      `every_live_dev_model_has_context_window` 会对别名 `deepseek-flash` 报缺窗口（2026-09-17 实测）。
+[[override]]
+provider_id = ""
+model_id = "deepseek-flash"
+context_window = 1000000
+max_output = 384000
+vision = true
+modalities_in = ["text", "image"]
+
+# ★模态（2026-10-02 补）★：官方《图像理解》指南 api-docs.deepseek.com/zh-cn/guides/vision 原文
+# 「`deepseek-flash` 模型支持在文本之外输入图片」，V4.1 Flash 公告（同站 /zh-cn/news/news260910）亦写
+# 「原生支持多模态」；Chat Completions / Messages / Responses 三面均可传图（base64 内联 / 外链 /
+# Files API），格式 JPEG/PNG/GIF/WebP。此前只录窗口与输出 ⇒ 模型库把该模型当纯文本，`/v1/models`
+# 的 `vision` / `input_modalities` 因此发不出来。两条键是同一模型，模态必须一致。
+#
+# 中转站出栈名键（同上注解②；窗口/输出/模态与官网名键逐位相同）。
+[[override]]
+provider_id = ""
+model_id = "deepseek/deepseek-v4.1-flash"
+context_window = 1000000
+max_output = 384000
+vision = true
+modalities_in = ["text", "image"]
+
+# 智谱 GLM-5.3-Flash。官方模型页 docs.z.ai/guides/vlm/glm-5.3-flash（2026-09-16）明列
+# Context Length 1M、Maximum Output Tokens 128K（OpenRouter 记 1,310,720 / 131,072，口径不同，按原厂页录）。
+[[override]]
+provider_id = ""
+model_id = "z-ai/glm-5.3-flash"
+context_window = 1000000
+max_output = 128000
+
+# 美团 LongCat-2.0。官方开放平台文档 longcat.chat/platform/docs/zh/（2026-09-16 直抓）「单次请求限制」：
+# 「LongCat-2.0: 上下文长度 1M，最大输出长度 128K Tokens」。别名带 `:free` 是 command 中转的免费档，
+# 窗口取原厂值（价目见 native_prices.cn.toml 同模型条目）。
+[[override]]
+provider_id = ""
+model_id = "meituan/LongCat-2.0:free"
+context_window = 1000000
+max_output = 128000
+
+# Poolside Laguna S 2.1 **免费档**。服务方 commandcode.ai/models/laguna-s-2-1-free（2026-09-16）标
+# Context window 256K tokens。★与付费端**不是同一 SKU**：poolside 官方博客的付费端点给满 1M 上下文
+# （$0.10/$0.20、缓存读 $0.01），而本别名路由的 `poolside/laguna-s-2.1-free` 是中转站免费档。
+# 两站口径不一致（OpenRouter 同免费档标 262,144）→ 按**服务方** command 的 256K 录：
+# 宁可记小不记大（记大则 256K–1M 的请求会被上游拒）；未列 max_output ⇒ 留空。
+[[override]]
+provider_id = ""
+model_id = "poolside/laguna-s-2.1-free"
+context_window = 256000
+
+# InclusionAI Ling 3.0 Flash Sante 免费档。OpenRouter 模型页（2026-09-16）FAQ：「has a 262,144 token
+# context window」；同族 ling-3.0-flash 在种子各站同为 262,144，交叉印证。max_output 无一手出处 ⇒ 留空。
+[[override]]
+provider_id = ""
+model_id = "inclusionai/ling-3.0-flash-sante:free"
+context_window = 262144
+
+# Meta Muse Spark 1.3 Contributor。服务方 commandcode.ai/models/muse-spark-1-3-contributor（2026-09-16）
+# 标 Context window 1.05M tokens → 录 1,048,576（2^20）。Meta 未发布公开规格页；max_output 无一手出处 ⇒ 留空。
+[[override]]
+provider_id = ""
+model_id = "meta/muse-spark-1.3-contributor"
+context_window = 1048576
+
+# 月之暗面 Kimi K3。本轮 dev 活配置把它的链首从 opencode 换成 **sensenova**，而 models.dev 种子
+# 没有 sensenova 这个 provider 键（2026-08-08 上游整 provider 移除）⇒ 种子查空、`kimi-k3` 与
+# 挂同上游的 `claude-fable-5`（sensenova → model_name `kimi-k3`）双双解析不出窗口。
+# 1,048,576（= 官方「1M」的 2 的幂写法，Moonshot 官方博客与 kimi.ai 平台页均写 1M；
+# OpenRouter 同模型页亦写 1,048,576）。未列 max_output ⇒ 留空（种子各站一致 131,072 属快照数据，
+# 不当作一手出处）。
+[[override]]
+provider_id = ""
+model_id = "kimi-k3"
+context_window = 1048576
+
+# Dots Studio dots3-note-prev。官方开放平台文档 dots.ai/platform/docs（运行期 overlay
+# `~/.pantheon/model_library_overlay.toml` 于 2026-08-19 按该页录入）：上下文 524,288 Token
+# （= 512K，「输入 Token + max_tokens 之和不得超过该上限」⇒ 无独立最大输出上限，不录）。
+# HuggingFace 模型卡 dots-studio/dots3-note-prev 同写「up to 512K tokens」（280B MoE / 16B 激活 / Apache 2.0）。
+# ★本条目原写 512000，是与「512K」的字面误抄；512K = 2^19 = 524288（与运行期 overlay 同值）。
+[[override]]
+provider_id = ""
+model_id = "dots3-note-prev"
+context_window = 524288
+
+# ───────── 推理档位值域（reasoning_effort 折算表；网关按此把越界档位投影到目标端点认的最近一档） ─────────
+#
+# 为什么必须逐 (provider, model) 声明：同一个逻辑模型挂多家 provider，各家值域是**不同子集**，
+# 而 `reasoning_effort` 在 TZ 侧是整链一个值——客户端送的值若某条腿不认，failover 到那条腿即 400 → 502，
+# 且「成不成取决于当时哪条腿接的」= 非确定性故障。网关据本表取链内交集后折算，任何一条腿都不会被拒。
+#
+# 数据只录**实测**（不臆造、不抄客户端硬编码）。取值手段见 crates/fflocore-gateway/tests/live_reasoning_effort.rs：
+# 多数上游对越界值的 400 原文直接列出合法值域。缺条目 = 未知 → 网关不折算、原样透传（零行为变更）。
+#
+# 商汤 token 计划端点：2026-08-16 实测，越界值 400 原文
+#   `field ReasoningEffort invalid, should be one of: low, medium, high, xhigh, none`
+# 注意两处与客户端词汇的错配：① 无 `max`（opencode 对 deepseek-v4 硬编码 push 的正是这个值 → 必挂）；
+# ② 有 `xhigh`（opencode 的 a0 只到 high，反而给不出这个真实可用的更高档）。
+# 英伟达 NIM `deepseek-ai/deepseek-v4-flash-0731`：2026-08-16 已实测补录，条目见上方 A2 段同键条目
+# （首匹配纪律：并入既有条目，不另起）。实测结果印证了「不照抄、逐家实测」这条纪律的必要——
+# 两家同挂 DeepSeek-V4-Flash 本体，值域却差两档（NIM 多 `minimal`/`max`）。若当初照抄商汤值域填给 NIM，
+# 交集不会变（恰好），但 `minimal`/`max` 在 NIM 上会被无谓折掉；反过来照抄 NIM 给商汤则会直接放行 `max` → 502。

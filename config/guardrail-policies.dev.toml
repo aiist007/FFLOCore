@@ -1,0 +1,10 @@
+# Guardrail 策略（P3④）—— 经 FFLOCORE_GUARDRAIL_POLICIES 加载（boot fail-fast）。
+# org_id 缺省 = 默认策略行；带 org_id = 该 org 覆盖。pii_mode ∈ off|redact|mask|hash|reversible。
+#
+# P5.2b 语义缓存 pilot：FFLO 翻 full 档前置——必须启 PII 脱敏（F11 闸），否则 S3 裸存 PII 而回放标
+# 「已脱敏」=合规误判。redact = 捕获期把 PII 模式擦成 [REDACTED:CAT]，full 档正文落 S3 即已脱敏。
+# on_failure 留默认 redact_or_block：擦不掉就拦，绝不让未脱敏正文落库。
+
+[[guardrail_policy]]
+org_id = "FFLO"
+pii_mode = "redact"

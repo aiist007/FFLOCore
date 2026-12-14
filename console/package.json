@@ -1,0 +1,28 @@
+{
+  "name": "fflocore-console",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "FFLO·百工 FFLOCore —— 企业级 LLM 网关治理控制台(FFLO 设计 · RBAC 分视图 · 全新前端,取代老 webui/)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.42",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

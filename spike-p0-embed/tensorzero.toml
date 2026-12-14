@@ -1,0 +1,22 @@
+# P0 spike config — model `chain` has a 2-step fallback gradient: [bad -> good].
+# `bad`  = dummy provider whose model_name starts with "error" => always fails.
+# `good` = dummy provider with a normal model_name => succeeds.
+# A successful inference therefore PROVES the fallback gradient fired in-process.
+
+[models.chain]
+routing = ["bad", "good"]
+
+[models.chain.providers.bad]
+type = "dummy"
+model_name = "error"
+
+[models.chain.providers.good]
+type = "dummy"
+model_name = "good"
+
+[functions.test_fallback]
+type = "chat"
+
+[functions.test_fallback.variants.v]
+type = "chat_completion"
+model = "chain"

@@ -1,0 +1,14 @@
+# 本地/国内开发可选的 crates.io 镜像配置模板——**勿提交**（.gitignore 已忽略 /.cargo/config.toml，
+# CI 的 `guard: no workspace-scope registry replacement` 会对任何入库的 registry 替换亮红）。
+# 用法：cp .cargo/config.toml.example .cargo/config.toml
+# Cargo.lock 内嵌 checksum 且 CI 全程 --locked，镜像调包会 fail-closed；镜像的真实残余影响是
+# 可用性与下载元数据可见性（见审计 run-1 finding ci-rsproxy-mirror-comment-drift）。
+
+[source.crates-io]
+replace-with = "rsproxy-sparse"
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[net]
+git-fetch-with-cli = true

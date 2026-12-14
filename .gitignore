@@ -1,0 +1,85 @@
+# Rust 构建产物
+/target
+**/target
+# 注意：spike-p0-embed/target（P0 探针，约 6.5G）亦被忽略；其编译产物不进版本库。
+
+# （历史）早期 TZ vendor 浅克隆位置——安全 R11/F5 后构建不再消费（TZ 走 git+rev 依赖，见根 Cargo.toml）。
+# 保留忽略规则：旧机器残留克隆不入库；冻结探针 spike-p0-embed 复跑仍需它（见 docs/tech-doc.md §2.1）。
+/third_party/
+
+# 本地环境
+*.log
+.env
+.DS_Store
+
+# macOS 测试残留：无扩展名的 Mach-O 可执行文件，不是源码。
+/mod_test_wiring
+
+# 生产部署 bundle：生产环境变量与凭证目录绝不入仓（真实口令/上游 key）。
+.env.prod
+/secrets/
+
+# .env 的各种手工备份（改配置前 `cp .env .env.bak-xxx` 留的底）。
+# 它们是 .env 的全量副本 —— 同样含真实 admin token / 上游 key，绝不入仓。
+# 历史教训：#481 一次 `git add -A` 把 5 份备份连同真 token 一起提交进 main（287aa4b）。
+.env.bak*
+.env.*bak*
+
+# 控制台可写的凭证轮换池（FFLOCORE_CREDENTIAL_ROTATION_FILE 指向，运行期本地读取）。
+# ★更正★：本条原注释写「`[rotation]` 表里是明文上游 API key」，不实——表里存的是**槽名**，即对
+# secrets/tenant-credentials.toml 里条目的**引用**（如 sensenova_api_key = ["sensenova_api_key",
+# "sensenova2_api_key"]），密钥本体始终只在 secrets/ 那份里。运行期同样如此：池成员必须在凭证库里
+# 真实存在才参与轮换（state/credentials.rs 按 map.contains_key 过滤，在场成员 <2 即整池 no-op），
+# 写一把字面 Key 进来只会得到一个不存在的槽 = 静默失效的池。
+# （槽名字符集 [a-z0-9_] 挡得住 `sk-…` / `nvapi-…` 这类带 - 或大写的形态，但那只是顺带、不是密码学
+#  保证：纯小写 hex 的串在字符集上仍是合法槽名。别把「schema 存不下 Key」当结论。）
+# 仍然忽略：它是**每机各异的运行期状态**（各部署的池编排不同），入仓会把开发机的池带进别人的部署。
+# 随 287aa4b 误入仓，已于 #498 移出。
+/config/credential-rotation.toml
+
+# 控制台可写的模型库 overlay（FFLOCORE_MODEL_LIBRARY_OVERLAY 指向）：控制台「模型库」页改价 /
+# 改 context window / 改能力后写在这里，叠加在镜像内置价表之上。同样是**每机各异的运行期状态**，
+# 且改价前的旧版会自动快照进兄弟目录（admin/catalog.rs 的 overlay_history_dir 给全路径尾巴接
+# `.history`，留最近 20 版供一键回滚）——那 20 个快照更不该入仓。
+# ⚠️ 这两条是随「config/ 整目录可写挂载」一起才必要的：在此之前控制台根本写不进容器里的 config/，
+#    所以仓库从没见过这些文件；现在从源码目录起生产栈，一改价就会在工作区冒出来。
+/config/model-library-overlay.toml
+/config/model-library-overlay.toml.history/
+
+# 保留 Cargo.lock（应用/二进制项目应提交，保证可复现构建）
+!Cargo.lock
+
+# Qoder 工具的生成产物（repowiki 知识库 252 份 md + better-harness 扫描输出，共 280 个文件、3.7MB）。
+# 纯生成物：repowiki 是**按当时的代码**生成的文档树，代码一改就整片漂移——它描述的事实源本来就在仓库里，
+# 入仓换不来任何信息，只会让每次改代码都拖一串无意义的文档 diff；要看随时重跑 Qoder 再生。
+# 随 287aa4b 误入仓 —— 与 .env.bak*、graphify-out/ 同一次 `git add -A`（#481），同一个失误；已于 #513 移出。
+# 讽刺的是这套工具自己早就报过这一类问题：.qoder/better-harness/2026-07-29/…/findings.json 那条建议原文
+# 就写着「为 .env.bak-* 与 graphify-out/ 补充对应忽略规则」——报了没人执行，12 天后同一把 `git add -A`
+# 把它自己连同它点名的那两样一起带进了 main。这条规则就是那次漏执行的补课。
+# 历史不重写：blob 仍在 .git 对象库里，本条只保证它不再向前追踪。
+/.qoder/
+
+# 本地 agent / 工具状态（非项目产物，因人/机而异，且 .claude/ 含 worktree+target 体积巨大）。
+/.claude/
+/.omc/
+.playwright-cli/
+output/playwright/
+
+# graphify skill 的知识图谱产物（graph.html / graph.json / cache/ 等 373 个文件、30MB）。
+# 纯生成物：由 `graphify .` 全量出图、`graphify . --update` 按 cache/ 增量刷新，源码在仓库里，
+# 图谱随时可重生成 —— 且它对代码改动极敏感（每次改代码就整片漂移），入仓只会制造无意义的巨型 diff。
+# HANDOFF.md 早有明文决策：「graphify-out/ 是 untracked 本地产物，不入库」。
+# 随 287aa4b 误入仓 —— 与 .env.bak* 同一次 `git add -A`（#481），同一个失误；已于 #510 移出。
+# 历史不重写：blob 仍在 .git 对象库里，本条只保证它不再向前追踪。
+/graphify-out/
+
+# 本地 pilot 配置（非入仓件）：providers 由 `fflocore-providers --example emit_config` 可重生成；
+# routing 为本地测试策略（文件头自注「未入仓」）。两者均仅本地挂载，不进版本库。
+/pilot-providers.toml
+/pilot-routing.toml
+
+# cargo 镜像配置仅限本机（CN 加速），不入库——审计 run-1（ci-rsproxy-mirror-comment-drift）：
+# 工作区根的 .cargo/config.toml 会被 cargo 的配置发现机制套到一切 cargo 调用（含 CI runner），
+# 使 CI 依赖解析静默改道第三方镜像、与 ci.yml/Dockerfile 声明的 crates.io 姿态相悖。
+# 本地需要镜像时：cp .cargo/config.toml.example .cargo/config.toml（勿提交，CI 有 guard 红线）。
+/.cargo/config.toml

@@ -1,0 +1,24 @@
+# 内核离线 fallback 测试装置（移植自 spike-p0-embed/tensorzero.toml，P0 已验证）。
+# model `chain` 有 2 级 fallback 梯度：[bad -> good]。
+#   bad  = dummy provider，model_name 以 "error" 开头 => 必失败。
+#   good = dummy provider，正常 model_name => 成功。
+# 推理成功即证明 fallback 梯度在进程内离线触发（无网络、无 key）。
+# 仅供 `cargo test`（dev-dependency 的 e2e_tests feature 解锁 dummy provider），不进生产。
+
+[models.chain]
+routing = ["bad", "good"]
+
+[models.chain.providers.bad]
+type = "dummy"
+model_name = "error"
+
+[models.chain.providers.good]
+type = "dummy"
+model_name = "good"
+
+[functions.test_fallback]
+type = "chat"
+
+[functions.test_fallback.variants.v]
+type = "chat_completion"
+model = "chain"

@@ -1,0 +1,25 @@
+[package]
+name = "fflocore-genmedia"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# 生成子系统（ADR 0017）：图像/视频/音频生成上游接入。kernel-free（**绝不**链接 tensorzero*，旁路 TZ kernel）；
+# 切片 1 仅图像同步（Gemini generateContent 出图）；视频异步 job 留切片 2。所有依赖均已在树 → 零新增传递 crate。
+
+[dependencies]
+fflocore-net = { workspace = true } # 出站 SSRF 守卫：产物下载前校验上游返回 URL 非内网（审计 P0-3）
+async-trait = { workspace = true } # GenerationProvider trait 的 dyn 兼容 async fn
+serde = { workspace = true }       # 上游 wire 请求/响应结构（workspace 已带 derive）
+serde_json = { workspace = true }
+reqwest = { workspace = true }     # 上游 HTTP（rustls+json，已在树）
+base64 = { workspace = true }      # inlineData 产物 base64 解码
+secrecy = { workspace = true }     # 上游 api key 脱敏（Debug 不露）
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }       # 异步单测 runtime
+wiremock = { workspace = true }    # 假上游 server，把 generateContent 出图 wire 形冻成离线回归

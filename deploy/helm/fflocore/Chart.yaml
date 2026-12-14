@@ -1,0 +1,17 @@
+apiVersion: v2
+name: fflocore
+description: FFLO·百工 FFLOCore 网关（同源 UI+API）的 Helm chart。Postgres/Redis 为外部依赖（chart 不竖有状态服务，经 values 连接串注入）。
+type: application
+# chart 版本（每次 chart 改动递增）。
+version: 0.1.0
+# 默认镜像 tag（image.tag 留空时取此）；对齐 docker-compose.prod.yml 的 fflocore-gateway:0.1.0。
+appVersion: "0.1.0"
+home: https://github.com/aiist007/FFLOCore
+sources:
+  - https://github.com/aiist007/FFLOCore
+keywords:
+  - llm-gateway
+  - fflocore
+  - fflo
+maintainers:
+  - name: FFLO FFLOCore

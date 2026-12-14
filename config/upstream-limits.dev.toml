@@ -1,0 +1,25 @@
+# 上游 provider 静态 RPM 额度（ADR 0018 Layer C''）—— 本地开发栈默认挂载
+# （FFLOCORE_UPSTREAM_LIMITS=config/upstream-limits.dev.toml，需同时配 FFLOCORE_REDIS_URL）。
+#
+# 这里填的是**供应商文档白纸黑字写明的刊例额度**，网关据此在入口主动自限：超了直接回 429 + Retry-After，
+# 请求根本不发出去。与 Layer C' 的自适应闸（FFLOCORE_ADAPTIVE_RATE_LIMIT）互补——
+#   · Layer C'（AIMD）：额度**未知**时从上游 429 反馈里学，起始乐观，必须先挨一次 429 才降；
+#   · Layer C''（本文件）：额度**已知**时直接声明，第一发就不超，不白挨那次 429。
+# 两个闸可同时开（都过才放行）；本文件没列的 provider 走零开销分支，不触 Redis、行为完全不变。
+#
+# 粒度 = 凭证池 × provider × 凭证槽：上游额度按**账号/API key** 计，故 ① per-org BYOK 下各租户自带的
+# key 各有一份额度（不会互相挤兑）；② 轮换池里 N 把 key 各自独立一个桶（N 把 ≈ N×rpm 容量）。
+# 要提容量就往轮换池加 key，而非调大这里的数字——这里的数字是上游的事实，不是旋钮。
+#
+# 归属口径 = served_by 归因同款（单 provider 模型确定归因 / 多 provider 链取链首推断）。已知不精确：
+# 链首非本 provider、但在 TZ 侧 failover 落到本 provider 的流量**不计**入本闸（TZ 拥有链迭代、公共响应不
+# 暴露真 serving provider）——闸偏松而非偏紧，真额度耗尽仍由上游 429 兜底。
+#
+# 红线：本文件入仓、非密——只放 provider 键 / 数字，绝不放任何 key。
+# 改这里要重启网关（静态额度不走热重载）。观测：fflocore_upstream_rpm_throttled_total{provider}。
+
+# NVIDIA NIM 官方端点（integrate.api.nvidia.com）：免费档每把 API key 40 rpm。
+# provider 键 = config/providers.dev.toml 里 `[models.*.providers.nvidia]` 的 `nvidia`。
+[[upstream_rate_limit]]
+provider = "nvidia"
+rpm = 40

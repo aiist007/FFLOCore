@@ -1,0 +1,70 @@
+# L3 语义路由 embedding sidecar（overlay）—— 叠加到 docker-compose.prod.yml（非独立栈）。
+# 同栈本地 embedding：网关经 docker 内网调 `embedder` 服务，热路径不出主机、零外部依赖。
+# 启用：
+#   1) 改 config/routing.toml 的类别/话术/目标模型/阈值（默认 mode=shadow 只观测不改写）
+#   2) .env.prod 取消注释 FFLOCORE_ROUTING_POLICIES + FFLOCORE_ROUTING_EMBEDDER_* 段
+#   3) docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.embedder.yml up -d --build
+# 拆独立 overlay（同 retention overlay）：避免核心栈（不用语义路由）被强制起这个容器/设这些 env。
+# ⚠️ 网关启动期会把 routing.toml 的话术 embed 成质心（fail-fast）——故 gateway depends_on embedder healthy。
+
+# ★项目名必须钉死★：见 docker-compose.yml 同名键的完整说明。overlay 也要写——多 `-f` 时 name 按
+# 末位优先合并，各文件写同一值才不会因 -f 顺序不同而漂移。本文件是叠加在 prod 上的 overlay，
+# 故取值必须与 docker-compose.prod.yml 一致（`rustpantheon-prod`，与 dev 栈隔离）。
+name: rustpantheon-prod
+
+services:
+  embedder:
+    build:
+      context: .
+      dockerfile: Dockerfile.embedder
+    image: fflocore-embedder:0.1.0
+    environment:
+      # ⚠️ CN 网络直连 huggingface.co 不通（SSL/连接失败）——走镜像站（同 cargo 走 rsproxy）。
+      # 在 .env.prod 设 HF_ENDPOINT=https://hf-mirror.com；海外/air-gap 留空走官方 HF。
+      HF_ENDPOINT: ${HF_ENDPOINT:-}
+    # 默认 Qwen3-Embedding-0.6B（多语 SOTA、1024 维、官方 GGUF、与 local-qwen 上 Qwen 同族；decoder → --pooling last）。
+    # 换 bge-m3（BERT、1024 维、CPU 更轻）：-hf 改成某 bge-m3 GGUF 仓库（如 gpustack/bge-m3-GGUF:Q8_0，仓名以 HF 实际为准）
+    #   且 --pooling 改 cls。⚠️ 换模型 = 维度/相似度分布可能变 → 网关重启按新模型重算质心、routing.toml 的 threshold 须重调。
+    # 端口用 llama.cpp 默认 8080（内部服务、不发布到宿主、与网关 9999 容器隔离不冲突）——同时满足基镜像自带的 8080 探针。
+    command:
+      - "-hf"
+      - "Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0"
+      - "--embeddings"
+      - "--pooling"
+      - "last"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+    volumes:
+      - pantheon_embed_models:/models   # llama.cpp -hf 下载缓存（首次联网拉一次 ~600MB，之后走卷）
+    healthcheck:
+      # llama.cpp /health：模型加载完成才 200（加载中 503）——确保网关 boot 时 embedder 真就绪。
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 300s   # 首次启动需联网下载 GGUF；之后命中卷缓存秒级就绪
+    restart: unless-stopped
+    # 仅供同栈网关内部调用，不对外发布端口。
+
+  # 叠加到核心 gateway：只等 embedder 就绪。
+  # env 走 .env.prod 的 FFLOCORE_ROUTING_*，由 gateway 既有 env_file 自动注入，无需在此重声明。
+  # 路由策略文件**不再单独挂**：主文件已把宿主 ./config 整目录挂到 /etc/fflocore/config/，
+  # routing.toml 随之进容器，`FFLOCORE_ROUTING_POLICIES=/etc/fflocore/config/routing.toml` 直接可读
+  #（overlay 的 volumes 是与主文件**合并**而非替换，留着那条单文件 :ro 挂载只会多出一个没人读的路径）。
+  gateway:
+    depends_on:
+      embedder:
+        condition: service_healthy
+
+volumes:
+  # 钉的是**本机实测存在**的那个卷：`docker volume ls` 里就叫 `pantheon_embed_models`（无项目名前缀，
+  # compose project label 为空），里面是 609.6M 的真缓存 `models--Qwen--Qwen3-Embedding-0.6B-GGUF`。
+  # 钉成它 = 升级后继续复用，不重下。
+  # ⚠️ 若某台机器是在 #499 合并之后才首次起这个 overlay，compose 会按当时的项目名把卷渲染成
+  # `rustpantheon_pantheon_embed_models`；那台机器上改这行为该名，或 `docker run --rm -v 旧:/from
+  # -v 新:/to alpine cp -a /from/. /to/` 搬一次。仅影响一次性 ~600M 重新下载，不影响正确性
+  #（离线/气隙环境必须搬，否则 embedder 起不来、gateway 因 depends_on healthy 一直等）。
+  pantheon_embed_models:
+    name: pantheon_embed_models

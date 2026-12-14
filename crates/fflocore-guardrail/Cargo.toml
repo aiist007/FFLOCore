@@ -1,0 +1,21 @@
+[package]
+name = "fflocore-guardrail"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+fflocore-ir = { workspace = true }
+async-trait = { workspace = true }
+tracing = { workspace = true }
+serde_json = { workspace = true } # 遍历 ToolCall.arguments 的 JSON 字符串叶子
+regex = { workspace = true }      # PII / 越狱模式（提升为直接依赖，零新增 crate 名）
+metrics = { workspace = true }    # fail-open / block 计数（facade，零新依赖）
+sha2 = { workspace = true }       # hash 模式 sha256 伪名化（workspace 已在、tenancy key_hash 既用，零新增 crate）
+
+[dev-dependencies]
+tokio = { workspace = true }                      # 链 async pre/post 的 #[tokio::test]
+metrics-exporter-prometheus = { workspace = true } # hits 指标 emit 验证（local recorder，在树零新增）

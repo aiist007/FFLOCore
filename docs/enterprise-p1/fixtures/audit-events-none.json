@@ -1,0 +1,22 @@
+{
+  "envelopeVersion": "events@1",
+  "chainIdentity": "none",
+  "events": [
+    {
+      "family": "sandbox-denied",
+      "payloadVersion": "sandbox-denied@1",
+      "positionId": "coding",
+      "sessionId": "session-example",
+      "payload": {
+        "schemaVersion": 1,
+        "ts": 1791244800000,
+        "rootPid": 0,
+        "process": "node",
+        "pid": 42,
+        "operation": "file-write-create",
+        "detail": "/example/blocked-path",
+        "attributed": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+[package]
+name = "fflocore-retention"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+fflocore-ir = { workspace = true }
+fflocore-observability = { workspace = true } # F7：SINK_FAILURES_TOTAL 名常量（TZ-free，守零-TZ）
+arc-swap = { workspace = true }    # B4b：档位策略运行时热切（ArcSwap<RetentionTierPolicy>）
+async-trait = { workspace = true }
+futures = { workspace = true }       # GDPR S3 级联删除的有界并发，不引入 runtime 依赖
+tracing = { workspace = true }
+metrics = { workspace = true }     # F7：sink 写失败 counter facade（已在树）
+chrono = { workspace = true }
+serde = { workspace = true }       # workspace 已带 derive feature
+serde_json = { workspace = true }
+sha2 = { workspace = true }        # P5.2b·F9.3.2 去重：摄入期 prompt 指纹 SHA-256（在树，routing/guardrail/tenancy 已用 → 零新增传递 crate）
+reqwest = { workspace = true }     # CH HTTP INSERT JSONEachRow（rustls+json，已在树）
+url = { workspace = true }         # CH 连接串解析 + 凭证剥离
+percent-encoding = { workspace = true } # CH user/pass percent-decode
+thiserror = { workspace = true }
+
+# P3b.2 S3/R2 冷存：aws-sigv4 手签 REST（不引 aws-sdk-s3）+ secret 脱敏。均已在树 → 零新增传递 crate。
+aws-sigv4 = { workspace = true }
+aws-credential-types = { workspace = true }
+aws-smithy-runtime-api = { workspace = true }
+secrecy = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }          # 异步单测 runtime（features=["full"] 由 workspace 声明）
+fflocore-ir = { workspace = true }    # 集成测试构造 InferenceRecord（IrUsage / full 档 req/resp）
+fflocore-types = { workspace = true } # 集成测试构造 reasoning origin_provider（ProviderId）
+chrono = { workspace = true }         # 集成测试构造 ts（DateTime<Utc>）
+fflocore-testsupport = { workspace = true } # P0-0：CH/MinIO 触库测试起临时容器（feature `test-containers` 解 ignore）
+
+[features]
+# P0-0 激活测试中层：开此 feature 时 CH/S3 触库测试（clickhouse_roundtrip / s3_roundtrip / gdpr_delete /
+# export_roundtrip / reader_roundtrip）**不再** `#[ignore]`——CI 集成 job 用
+# `cargo test -p fflocore-retention --features test-containers` 让 testcontainers 起临时 ClickHouse/MinIO 真跑。
+# 默认关：`cargo test` 仍全 ignore、无需 Docker（安全契约：cfg_attr 是编译期选择，不看运行期 env）。
+test-containers = []

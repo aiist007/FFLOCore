@@ -1,0 +1,34 @@
+# P1.7 端到端一致性闸装置：全 dummy provider，离线、无网络、无真实 key。
+# dummy provider 由 dev-dependency `tensorzero` 的 `e2e_tests` feature 解锁（见 gateway Cargo.toml；
+# tech-doc §2.2d/§7.2：测试依赖走 client crate 的 e2e_tests，最干净且不污染发布产物）。
+#
+# model `dummy`：单 provider，正常返回（dummy 默认臂回 DUMMY_INFER_RESPONSE_CONTENT，确定性可断言）。
+# model `failover`：routing=[err -> ok]，主 provider(model_name="error") 必失败 =>
+#   网关经内核拿到成功响应即证明「杀主自动 fallback 到次 provider」（P1 退出标准之一）端到端打通。
+# model `deepseek-reasoner-dummy`：dummy reasoner（响应含 Thought("hmmm") + Text）=>
+#   验全栈 reasoning 往返（请求历史 reasoning_content 进 + 响应 reasoning_content 出，#27946 P1.7b）。
+
+[models.dummy]
+routing = ["ok"]
+
+[models.dummy.providers.ok]
+type = "dummy"
+model_name = "good"
+
+[models.failover]
+routing = ["err", "ok"]
+
+[models.failover.providers.err]
+type = "dummy"
+model_name = "error"
+
+[models.failover.providers.ok]
+type = "dummy"
+model_name = "good"
+
+[models."deepseek-reasoner-dummy"]
+routing = ["r"]
+
+[models."deepseek-reasoner-dummy".providers.r]
+type = "dummy"
+model_name = "reasoner"

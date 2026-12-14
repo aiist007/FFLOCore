@@ -1,0 +1,7 @@
+{
+  "error": {
+    "message": "无效或缺失的 API key",
+    "type": "authentication_error",
+    "code": "invalid_api_key"
+  }
+}

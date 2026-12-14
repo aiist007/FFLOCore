@@ -1,0 +1,25 @@
+{
+  "envelopeVersion": "events@1",
+  "chainIdentity": "seq-hash@1",
+  "events": [
+    {
+      "family": "sandbox-denied",
+      "payloadVersion": "sandbox-denied@1",
+      "seq": 1,
+      "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "prev": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "positionId": "coding",
+      "sessionId": "session-example",
+      "payload": {
+        "schemaVersion": 1,
+        "ts": 1791244800000,
+        "rootPid": 0,
+        "process": "node",
+        "pid": 42,
+        "operation": "file-write-create",
+        "detail": "/example/blocked-path",
+        "attributed": true
+      }
+    }
+  ]
+}

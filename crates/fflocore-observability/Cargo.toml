@@ -1,0 +1,26 @@
+[package]
+name = "fflocore-observability"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# Prometheus 指标：facade + pull 端 recorder（FFLO 装全局 recorder，TZ 的 tensorzero_* 顺势流入）。
+metrics = { workspace = true }
+metrics-exporter-prometheus = { workspace = true }
+thiserror = { workspace = true }
+# install_prometheus 内 spawn 5s upkeep 循环（histogram 维护，仿 TZ setup_metrics）。
+tokio = { workspace = true }
+# OTLP tracing（P3a.2）：自建 layer——裸 otel crate + tracing 桥，**不依赖 tensorzero-otel**（守边界）。
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tracing-opentelemetry = { workspace = true }
+opentelemetry = { workspace = true }
+opentelemetry_sdk = { workspace = true }
+opentelemetry-otlp = { workspace = true }
+
+[dev-dependencies]
+# 内存 span exporter 断言 layer→span 导出（不触网、不碰全局 subscriber）。
+opentelemetry_sdk = { workspace = true, features = ["testing"] }

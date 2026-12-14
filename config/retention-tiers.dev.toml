@@ -1,0 +1,10 @@
+# Per-org 留存档位覆盖（P3b.2）—— 经 FFLOCORE_RETENTION_TIERS 加载（boot fail-fast）。
+# 默认档由 FFLOCORE_RETENTION_DEFAULT_TIER（env，未配=metadata）决定；此处只列 per-org 覆盖。
+# tier ∈ off | metadata | full。切 full 要求该 org 已启 PII guardrail（F11 闸），见 guardrail-policies.dev.toml。
+#
+# P5.2b 语义缓存 pilot：把内部 dogfood org FFLO 翻成 full 档，让其真实流量正文落 S3（脱敏后），
+# 攒代表性语料供 G3 阈值定稿（docs/runbooks/semantic-cache-pilot.md §3）。
+
+[[retention_tier]]
+org_id = "FFLO"
+tier = "full"

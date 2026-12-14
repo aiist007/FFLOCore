@@ -1,0 +1,3 @@
+# 仅锁 edition，保证跨机器/直接调 `rustfmt` 时与 CI（cargo fmt 默认值）排版一致。
+# 不改 max_width 等默认值，避免一次性全仓重排产生巨型 diff。
+edition = "2024"

@@ -1,0 +1,564 @@
+{
+  "results": [
+    {
+      "ok": true,
+      "ms": 994.8720932006836,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7820",
+      "label": "simple",
+      "prompt": "hi"
+    },
+    {
+      "ok": true,
+      "ms": 674.8149394989014,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.8371",
+      "label": "simple",
+      "prompt": "good morning"
+    },
+    {
+      "ok": true,
+      "ms": 678.0271530151367,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6704",
+      "label": "simple",
+      "prompt": "thanks a lot"
+    },
+    {
+      "ok": true,
+      "ms": 679.4719696044922,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7474",
+      "label": "simple",
+      "prompt": "how's it going"
+    },
+    {
+      "ok": true,
+      "ms": 696.4948177337646,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7519",
+      "label": "simple",
+      "prompt": "what's your name"
+    },
+    {
+      "ok": true,
+      "ms": 689.9969577789307,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6617",
+      "label": "simple",
+      "prompt": "see you later"
+    },
+    {
+      "ok": true,
+      "ms": 708.5871696472168,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7502",
+      "label": "simple",
+      "prompt": "nice weather today"
+    },
+    {
+      "ok": true,
+      "ms": 672.874927520752,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7585",
+      "label": "simple",
+      "prompt": "happy birthday"
+    },
+    {
+      "ok": true,
+      "ms": 8006.872892379761,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5398",
+      "label": "simple",
+      "prompt": "what is 3 plus 4"
+    },
+    {
+      "ok": true,
+      "ms": 870.8794116973877,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6076",
+      "label": "simple",
+      "prompt": "spell the word cat"
+    },
+    {
+      "ok": true,
+      "ms": 864.6659851074219,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6461",
+      "label": "simple",
+      "prompt": "say yes or no"
+    },
+    {
+      "ok": true,
+      "ms": 873.4698295593262,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6857",
+      "label": "simple",
+      "prompt": "count to five"
+    },
+    {
+      "ok": true,
+      "ms": 857.745885848999,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5402",
+      "label": "simple",
+      "prompt": "what color is grass"
+    },
+    {
+      "ok": true,
+      "ms": 837.6820087432861,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7921",
+      "label": "simple",
+      "prompt": "good night"
+    },
+    {
+      "ok": true,
+      "ms": 886.976957321167,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6553",
+      "label": "simple",
+      "prompt": "how do you do"
+    },
+    {
+      "ok": true,
+      "ms": 818.7901973724365,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7382",
+      "label": "simple",
+      "prompt": "cheers"
+    },
+    {
+      "ok": true,
+      "ms": 877.5069713592529,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5735",
+      "label": "simple",
+      "prompt": "what's 10 minus 6"
+    },
+    {
+      "ok": true,
+      "ms": 836.190938949585,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7214",
+      "label": "simple",
+      "prompt": "wave hello"
+    },
+    {
+      "ok": true,
+      "ms": 878.4542083740234,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6849",
+      "label": "simple",
+      "prompt": "ok sounds good"
+    },
+    {
+      "ok": true,
+      "ms": 879.4560432434082,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.7881",
+      "label": "simple",
+      "prompt": "have a nice day"
+    },
+    {
+      "ok": true,
+      "ms": 815.8168792724609,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6441",
+      "label": "simple",
+      "prompt": "yo"
+    },
+    {
+      "ok": true,
+      "ms": 881.8190097808838,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.6615",
+      "label": "simple",
+      "prompt": "thank you very much"
+    },
+    {
+      "ok": true,
+      "ms": 2419.0478324890137,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.5983",
+      "label": "complex",
+      "prompt": "Derive the closed-form solution for ridge regression and explain regularization"
+    },
+    {
+      "ok": true,
+      "ms": 2676.219940185547,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6055",
+      "label": "complex",
+      "prompt": "Implement a thread-safe LRU cache in Rust with O(1) get and put"
+    },
+    {
+      "ok": true,
+      "ms": 2902.7099609375,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6556",
+      "label": "complex",
+      "prompt": "Prove the halting problem is undecidable via diagonalization"
+    },
+    {
+      "ok": true,
+      "ms": 1792.5801277160645,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6564",
+      "label": "complex",
+      "prompt": "Design a multi-region active-active database with conflict resolution"
+    },
+    {
+      "ok": true,
+      "ms": 2291.004180908203,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6281",
+      "label": "complex",
+      "prompt": "Explain the mathematics of diffusion models step by step"
+    },
+    {
+      "ok": true,
+      "ms": 1595.5760478973389,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6068",
+      "label": "complex",
+      "prompt": "Write a Paxos implementation and argue its safety and liveness"
+    },
+    {
+      "ok": true,
+      "ms": 2465.4359817504883,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6539",
+      "label": "complex",
+      "prompt": "Analyze the amortized complexity of a Fibonacci heap's operations"
+    },
+    {
+      "ok": true,
+      "ms": 2004.5361518859863,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6417",
+      "label": "complex",
+      "prompt": "Design a distributed rate limiter that survives clock skew"
+    },
+    {
+      "ok": true,
+      "ms": 1978.0988693237305,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6184",
+      "label": "complex",
+      "prompt": "Derive backpropagation through a softmax cross-entropy layer"
+    },
+    {
+      "ok": true,
+      "ms": 1671.1759567260742,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6185",
+      "label": "complex",
+      "prompt": "Build a SQL query planner cost model and justify the heuristics"
+    },
+    {
+      "ok": true,
+      "ms": 1915.0500297546387,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.5724",
+      "label": "complex",
+      "prompt": "Explain how a borrow checker proves memory safety without GC"
+    },
+    {
+      "ok": true,
+      "ms": 1738.630771636963,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6448",
+      "label": "complex",
+      "prompt": "Design an exactly-once message delivery system over at-least-once transport"
+    },
+    {
+      "ok": true,
+      "ms": 2178.8671016693115,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.5765",
+      "label": "complex",
+      "prompt": "Prove that comparison sorts are bounded below by n log n"
+    },
+    {
+      "ok": true,
+      "ms": 1906.8388938903809,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6469",
+      "label": "complex",
+      "prompt": "Implement a lock-free MPSC queue and reason about the memory ordering"
+    },
+    {
+      "ok": true,
+      "ms": 3128.33571434021,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6336",
+      "label": "complex",
+      "prompt": "Explain the security proof sketch for the Diffie-Hellman key exchange"
+    },
+    {
+      "ok": true,
+      "ms": 1970.6001281738281,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6169",
+      "label": "complex",
+      "prompt": "Design a sharded counter that scales to millions of writes per second"
+    },
+    {
+      "ok": true,
+      "ms": 2153.330087661743,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.5968",
+      "label": "complex",
+      "prompt": "Derive the Kalman filter update equations from Bayesian inference"
+    },
+    {
+      "ok": true,
+      "ms": 2844.994068145752,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6394",
+      "label": "complex",
+      "prompt": "Write a recursive-descent parser for a typed lambda calculus"
+    },
+    {
+      "ok": true,
+      "ms": 2508.7523460388184,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.5568",
+      "label": "complex",
+      "prompt": "Explain CRDTs and prove convergence for a grow-only counter"
+    },
+    {
+      "ok": true,
+      "ms": 2995.661735534668,
+      "selected": "mimo-v2.5-pro",
+      "matched": "complex",
+      "outcome": "routed",
+      "confidence": "0.6461",
+      "label": "complex",
+      "prompt": "Optimize this matrix multiplication for cache locality and SIMD"
+    },
+    {
+      "ok": false,
+      "ms": 902.2209644317627,
+      "err": "HTTP Error 502: Bad Gateway",
+      "label": "complex",
+      "prompt": "Design a consensus protocol tolerating Byzantine faults and prove it"
+    },
+    {
+      "ok": false,
+      "ms": 838.8369083404541,
+      "err": "HTTP Error 502: Bad Gateway",
+      "label": "complex",
+      "prompt": "Explain the trade-offs of MVCC vs locking for transaction isolation"
+    },
+    {
+      "ok": false,
+      "ms": 876.1250972747803,
+      "err": "HTTP Error 502: Bad Gateway",
+      "label": "ambiguous",
+      "prompt": "What's the difference between TCP and UDP?"
+    },
+    {
+      "ok": true,
+      "ms": 1031.7590236663818,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.4972",
+      "label": "ambiguous",
+      "prompt": "How does HTTPS keep data secure?"
+    },
+    {
+      "ok": false,
+      "ms": 1003.3769607543945,
+      "err": "HTTP Error 502: Bad Gateway",
+      "label": "ambiguous",
+      "prompt": "Explain recursion to a beginner"
+    },
+    {
+      "ok": false,
+      "ms": 682.0449829101562,
+      "err": "HTTP Error 502: Bad Gateway",
+      "label": "ambiguous",
+      "prompt": "How do I reverse a linked list?"
+    },
+    {
+      "ok": true,
+      "ms": 717.0209884643555,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.4872",
+      "label": "ambiguous",
+      "prompt": "What causes inflation in an economy?"
+    },
+    {
+      "ok": true,
+      "ms": 1121.7999458312988,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5645",
+      "label": "ambiguous",
+      "prompt": "Summarize the plot of Hamlet in a paragraph"
+    },
+    {
+      "ok": true,
+      "ms": 1402.7810096740723,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5256",
+      "label": "ambiguous",
+      "prompt": "Is it better to rent or to buy a house?"
+    },
+    {
+      "ok": true,
+      "ms": 1143.1660652160645,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5802",
+      "label": "ambiguous",
+      "prompt": "Write a short haiku about autumn"
+    },
+    {
+      "ok": true,
+      "ms": 1397.2599506378174,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5041",
+      "label": "ambiguous",
+      "prompt": "What are the pros and cons of remote work?"
+    },
+    {
+      "ok": false,
+      "ms": 1187.938928604126,
+      "err": "HTTP Error 502: Bad Gateway",
+      "label": "ambiguous",
+      "prompt": "How does a hash table work?"
+    },
+    {
+      "ok": true,
+      "ms": 1214.9848937988281,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5129",
+      "label": "ambiguous",
+      "prompt": "Explain what an API is to a non-programmer"
+    },
+    {
+      "ok": true,
+      "ms": 702.1811008453369,
+      "selected": "qwen",
+      "matched": "simple",
+      "outcome": "routed",
+      "confidence": "0.5650",
+      "label": "ambiguous",
+      "prompt": "What's a good strategy for learning a new language?"
+    }
+  ],
+  "summary": {
+    "total": 56,
+    "ok": 50,
+    "errs": 6,
+    "simple_acc": [
+      22,
+      22
+    ],
+    "complex_acc": [
+      20,
+      20
+    ],
+    "ambiguous_dist": {
+      "qwen": 8
+    },
+    "embed_miss": 56.0,
+    "embed_hit": 0
+  }
+}

@@ -1,0 +1,201 @@
+[[model]]
+provider_id = "openai"
+model_id = "gpt-4o"
+protocols = ["chat"]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = true
+reasoning = "none"
+context_window = 128000
+max_output = 16384
+modalities_in = [
+    "text",
+    "image",
+    "pdf",
+]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "usd"
+provenance = "seed_models_dev"
+input = 2.5
+output = 10.0
+cache_read = 1.25
+
+[[model]]
+provider_id = "openai"
+model_id = "gpt-4.1"
+protocols = [
+    "chat",
+    "responses",
+]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = true
+reasoning = "none"
+context_window = 1047576
+max_output = 32768
+modalities_in = [
+    "text",
+    "image",
+    "pdf",
+]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "usd"
+provenance = "seed_models_dev"
+input = 2.0
+output = 8.0
+cache_read = 0.5
+
+[[model]]
+provider_id = "deepseek"
+model_id = "deepseek-reasoner"
+protocols = ["chat"]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = true
+reasoning = "plaintext"
+context_window = 1000000
+max_output = 384000
+modalities_in = ["text"]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "cny"
+provenance = "native_official"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+
+[[model]]
+provider_id = "xiaomi"
+model_id = "mimo-v2.5-pro"
+protocols = ["chat"]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = false
+reasoning = "plaintext"
+context_window = 1048576
+max_output = 131072
+modalities_in = ["text"]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "cny"
+provenance = "native_official"
+input = 3.0
+output = 6.0
+cache_read = 0.025
+as_of = "2026-06-04"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+
+[[model]]
+provider_id = "alibaba-cn"
+model_id = "qwen3-max"
+protocols = ["chat"]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = false
+reasoning = "none"
+context_window = 262144
+max_output = 65536
+modalities_in = ["text"]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "cny"
+provenance = "native_official"
+input = 2.5
+output = 10.0
+as_of = "2026-06-04"
+source_url = "https://help.aliyun.com/zh/model-studio/model-pricing"
+
+[[model.pricing.tiers]]
+kind = "context_32k_128k"
+input = 4.0
+output = 16.0
+
+[[model.pricing.tiers]]
+kind = "context_128k_256k"
+input = 7.0
+output = 28.0
+
+[[model]]
+provider_id = "zhipuai"
+model_id = "glm-4.7"
+protocols = ["chat"]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = false
+reasoning = "plaintext"
+context_window = 204800
+max_output = 131072
+modalities_in = ["text"]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "cny"
+provenance = "native_official"
+input = 2.0
+output = 8.0
+cache_read = 0.4
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+
+[[model.pricing.tiers]]
+kind = "context_32k_200k"
+input = 4.0
+output = 16.0
+
+[[model]]
+provider_id = "minimax-cn"
+model_id = "MiniMax-M2"
+protocols = [
+    "chat",
+    "anthropic_messages",
+]
+source = "seed_models_dev"
+confidence = "high"
+tools = true
+vision = false
+reasoning = "signed"
+context_window = 196608
+max_output = 128000
+modalities_in = ["text"]
+modalities_out = ["text"]
+
+[model.pricing]
+currency = "cny"
+provenance = "native_official"
+input = 2.1
+output = 8.4
+cache_write = 2.625
+cache_read = 0.21
+as_of = "2026-06-04"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+
+[[model]]
+provider_id = "some-new-vendor"
+model_id = "text-embedding-3-large"
+protocols = ["embeddings"]
+source = "name_heuristic"
+confidence = "high"
+tools = false
+vision = false
+reasoning = "none"
+
+[model.pricing]
+currency = "usd"
+provenance = "seed_lite_llm"
+input = 0.13
+output = 0.0

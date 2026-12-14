@@ -1,0 +1,24 @@
+[package]
+name = "fflocore-testsupport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# dev-only 触库测试支撑：按需起临时 PG/Redis 容器（testcontainers），或复用 env 指向的 dev 栈。
+# 仅作各 crate 的 [dev-dependencies] 引入——绝不进生产二进制依赖图（testcontainers→bollard 一大串
+# 传递依赖只在编译测试目标时出现）。已实证依赖图过 deny.toml 严格白名单（licenses/advisories/sources/bans 全 ok）。
+
+[dependencies]
+tokio = { workspace = true }               # OnceCell（进程级共享容器句柄）
+# postgres/redis：钱路/鉴权/隔离触库测试（slice1-3）；clickhouse/minio/hashicorp_vault：留存(CH/S3)+密钥(Vault)
+# 触库测试沿 `test-containers` feature 纳入 CI（本 slice）。minio feature 无额外依赖；clickhouse/hashicorp_vault
+# 经 http_wait 就绪探测——传递依赖已在 workspace 图内，实测过 deny.toml 白名单。
+testcontainers-modules = { version = "0.15", features = [
+    "postgres",
+    "redis",
+    "clickhouse",
+    "minio",
+    "hashicorp_vault",
+] }

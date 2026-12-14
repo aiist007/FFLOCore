@@ -1,0 +1,9 @@
+# 打包时排除的文件/目录。
+ci/
+.DS_Store
+*.tmpl.bak
+*.swp
+*.bak
+.git/
+.idea/
+*.orig

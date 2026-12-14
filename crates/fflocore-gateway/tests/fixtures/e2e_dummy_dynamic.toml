@@ -1,0 +1,20 @@
+# P2b.4 动态注入 e2e 装置：dummy provider 用 fallback map 形态 api_key_location
+# （default=dynamic::dummy_api_key、fallback=env::DUMMY_FALLBACK_KEY）。
+#
+# 测试 `dynamic_injection_consumed_by_real_tz_per_tenant` 用此证：动态 slot 被真实内核**按名消费**：
+#   ① 请求 credentials 含 `dummy_api_key` → dummy 取注入 key → 成功（200）。
+#   ② credentials 无 `dummy_api_key` → dummy `Dynamic(slot)` 取不到 → ApiKeyMissing（非 200）。
+# 两路结局相反 = slot 确实被消费（非忽略/硬编码）。
+#
+# 注：env `fallback` 兜底由 TZ 在**真实 provider**（openai/anthropic …）的 WithFallback 实现；
+# **dummy 测试 provider 只认 default_location 的 Dynamic 臂、不实现 fallback**（dummy.rs::DummyProvider::new）。
+# fallback 形态保留在此仅为：① 与生产矩阵渲染同构；② 证 TZ 能解析含 fallback 的 dummy 配置（加载即 ready）。
+# dummy provider 由 dev-dependency `tensorzero` 的 `e2e_tests` feature 解锁。
+
+[models.dummy]
+routing = ["ok"]
+
+[models.dummy.providers.ok]
+type = "dummy"
+model_name = "good"
+api_key_location = { default = "dynamic::dummy_api_key", fallback = "env::DUMMY_FALLBACK_KEY" }

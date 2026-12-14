@@ -1,0 +1,137 @@
+# L3 语义降本路由策略 —— 预制可用版（FFLOCORE_ROUTING_POLICIES 挂载本文件即「实时降本路由已启用」）。
+#
+# ── 机制（见 crates/fflocore-routing） ──────────────────────────────────────────
+#  off → 条件规则(首命中即定,不 embed) → 语义档(对最后一条 user 消息 embed,与各类别质心算余弦,过阈值即路由)。
+#  • 条件规则：确定性硬规则,优先于语义(成本守门:命中就不 embed)。
+#  • 语义档：每条 utterances 启动期 embed 成「归一化质心」；线上 query 取 argmax 余弦,≥score_threshold → 按
+#    target_model 路由；低于阈值 → 回落原模型(不强路由)。
+#  • 三态 mode：off 不路由 / shadow 只记录决策不真改写不改计费(观测用,零风险) / live 真改写真降本。
+#
+# ── 调优口径（默认 shadow,先观测再 live） ──────────────────────────────────────
+#  1) 默认 mode=shadow：只在 /metrics 记录「本会路由到哪、命中哪个类别、余弦多少」,不改写不改计费。
+#  2) 看一段真实流量的命中分布 / 误路由,定稳 score_threshold 与各类别话术。
+#  3) 确认无误后切 live(免改文件免重启)：PUT /admin/routing/default {"mode":"live"}
+#  类别/话术/目标模型/阈值/条件规则均可在控制台「路由优化 · 降本开关」页或 admin API 热改(改本文件+热重建+失败回滚)。
+#
+# ── score_threshold = 0.58 的来历（非拍脑袋） ───────────────────────────────────
+#  对下面这套话术,用生产同款 embedder（Qwen3-Embedding-0.6B / pooling=last / 1024 维）实测校准：
+#    类内正样本 argmax 余弦：min 0.44 / mean 0.61 / max 0.70（13 条全部分到正确类别）
+#    域外负样本 argmax 余弦：max 0.55（写诗/推荐电影/设提醒/点歌等——不该被路由的请求）
+#  取 0.58 = 卡在负样本天花板(0.55)之上：凡是「打分像域外请求」的一律回落,只路由真正高置信的降本流量。
+#  ⚠️ 阈值强依赖 embedder 模型 + 话术；换模型或大改话术须在 shadow 下按真实流量重调。
+#
+# ── 红线 ────────────────────────────────────────────────────────────────────
+#  本文件入仓、非密——只放模型名/话术/谓词,绝不放任何 key（embedder key 走 FFLOCORE_ROUTING_EMBEDDER_KEY env）。
+#  target_model 必须是 config/providers.* 里真实接入的模型名,否则 live 改写后请求会失败。
+
+[[routing_policy]]
+# org_id 省略 = 默认策略(覆盖所有未单独配置的租户)。按租户覆盖：另起 [[routing_policy]] 带 org_id = "acme"。
+mode = "shadow"
+
+# ── 条件路由规则（可选;确定性,先于语义,命中不 embed） ──────────────────────────
+# 典型①：带 task=summarize 归因标签的请求 → 直接走便宜模型（显式标签比语义猜更准更省）。
+[[routing_policy.conditional]]
+name = "tag-summarize-cheap"
+target_model = "deepseek-v4-flash"
+when = { type = "tag", key = "task", op = "eq", value = "summarize" }
+
+# 典型②：入口点名重模型 mimo-v2.5-pro 的请求 → 降级到 0 元公测 deepseek-v4-flash（重→轻降本）。
+# ⚠️ 本文件配对的是 config/providers.toml（生产 50 模型版，见 .env.prod.example:17 与
+# docker-compose.embedder.yml:53），**不是** providers.dev.toml——那边的 mimo 已下架，这边仍在架。
+[[routing_policy.conditional]]
+name = "pro-to-flash-downgrade"
+target_model = "deepseek-v4-flash"
+when = { type = "model", op = "prefix", value = "mimo-v2.5-pro" }
+
+# ── 语义降本档（核心:按请求语义自动降本） ──────────────────────────────────────
+[routing_policy.semantic]
+score_threshold = 0.58
+
+# 典型类别 1：简单问答 / 闲聊 / 事实查询 —— 无需大模型,走最便宜模型。
+[[routing_policy.semantic.categories]]
+name = "simple-qa"
+target_model = "deepseek-v4-flash"
+tier = "cheap"
+utterances = [
+  "今天星期几",
+  "北京现在几点了",
+  "你好,在吗",
+  "一加一等于几",
+  "what's the capital of France",
+  "how are you today",
+]
+
+# 典型类别 2：摘要 / 总结 / 提炼要点 —— 抽取型任务,便宜模型足够。
+[[routing_policy.semantic.categories]]
+name = "summarize"
+target_model = "deepseek-v4-flash"
+tier = "cheap"
+utterances = [
+  "总结一下这段文字的要点",
+  "把这篇文章的核心观点提炼出来",
+  "用三句话概括下面内容",
+  "帮我把这次会议记录整理成纪要摘要",
+  "summarize the following text",
+  "give me a one paragraph tl;dr of this article",
+]
+
+# 典型类别 3：翻译 —— 翻译类任务,便宜模型性价比高。
+[[routing_policy.semantic.categories]]
+name = "translate"
+target_model = "deepseek-v4-flash"
+tier = "cheap"
+utterances = [
+  "把这段话翻译成英文",
+  "将下面这段内容翻译成中文",
+  "这句日语是什么意思",
+  "帮我翻译这段法语",
+  "translate this paragraph into English",
+  "what does this sentence mean in Chinese",
+]
+
+# 典型类别 4：改写 / 润色 / 扩写 / 排版 —— 文字加工,便宜模型胜任。
+[[routing_policy.semantic.categories]]
+name = "rewrite-polish"
+target_model = "deepseek-v4-flash"
+tier = "cheap"
+utterances = [
+  "把这段话改写得更正式一些",
+  "帮我润色一下这封邮件",
+  "把下面内容改成更口语化的表达",
+  "把这段文字排版成 markdown 列表",
+  "rewrite this to sound more professional",
+  "fix the grammar and wording of this paragraph",
+]
+
+# 典型类别 5：分类 / 打标签 / 信息抽取 / 结构化 —— 模式化任务,便宜模型稳定输出。
+[[routing_policy.semantic.categories]]
+name = "classify-extract"
+target_model = "deepseek-v4-flash"
+tier = "cheap"
+utterances = [
+  "判断这条评论是正面还是负面",
+  "从这段文字里抽取所有人名和日期",
+  "给这个工单打一个分类标签",
+  "把这份简历提取成结构化 json",
+  "classify the sentiment of this review",
+  "extract all email addresses from this text",
+]
+
+# 典型类别 6（守卫）：深度推理 / 数学证明 / 复杂代码 / 架构设计 —— 这类绝不降级,钉到强模型。
+# argmax 机制下,硬任务匹配本类质心更高 → 不会落进上面的便宜桶；命中即用强模型,保质量。
+[[routing_policy.semantic.categories]]
+name = "deep-reasoning"
+target_model = "gmi-deepseek-v4-pro"
+tier = "strong"
+utterances = [
+  "证明这个数学定理并给出每一步推导",
+  "分析这段代码里的并发 bug 并给出修复方案",
+  "设计一个高并发分布式限流系统的架构",
+  "推导这个算法的时间复杂度并优化它",
+  "prove this theorem step by step with full derivation",
+  "debug this race condition and explain the root cause",
+]
+
+[[routing_policy]]
+org_id = "FFLO"
+mode = "off"

@@ -1,0 +1,48 @@
+[package]
+name = "fflocore-metering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+fflocore-ir = { workspace = true }
+fflocore-discovery = { workspace = true }
+fflocore-tenancy = { workspace = true }
+fflocore-observability = { workspace = true } # F7：SINK_FAILURES_TOTAL 名常量（TZ-free，守零-TZ）
+async-trait = { workspace = true }
+tracing = { workspace = true }
+metrics = { workspace = true }      # F7：sink 写失败 counter facade（已在树）
+rust_decimal = { workspace = true } # P2b.2：evaluate/聚合用 Decimal 精确比较
+chrono = { workspace = true }       # P2b.2：软阈告警幂等键的窗口起点；P2b.6：sign 时间源
+# P2b.6 告警通道：
+tokio = { workspace = true }      # WebhookNotifier::notify 后台 spawn + 重试退避 sleep（原 dev-dep，提为正式）
+reqwest = { workspace = true }    # ReqwestPoster：POST webhook（rustls+json，已在树）
+redis = { workspace = true }      # P2b.3：per-VKey RPM/TPM 滑窗限流（ConnectionManager + 两段 Lua）
+arc-swap = { workspace = true }   # 阶段二：limits map 运行时热换（PUT /admin/ratelimits 写端点 + reload）
+serde_json = { workspace = true } # render_payload / check_success 的 JSON 形状与解析
+futures = { workspace = true }    # PERF：预算闸各层 SUM(cost) 聚合并发 await（join_all）；已在 TZ 依赖图内，零新增传递 crate
+hmac = "0.13"                     # HMAC-SHA256 签名（飞书/钉钉）；与 sha2 0.11 配对，已在 Cargo.lock
+sha2 = "0.11"                     # HMAC 摘要（与 workspace sha2 0.10 并存，lock 已有两版、零新增）
+base64 = "0.22"                   # 签名 base64（STANDARD）+ F27 图头前缀解码，已在 Cargo.lock
+# F27：从内联图 base64 的**图头**取宽高，据此算视觉 token（见 ratelimit.rs `estimate_input_tokens`）。
+# 零运行时依赖、只读文件头不解像素。features 裁到四种识图 provider 实际收的格式（Anthropic 明列
+# JPEG/PNG/GIF/WebP），其余格式解不出 → 回退常数下界，与改前行为一致。
+imagesize = { version = "0.15", default-features = false, features = [
+    "jpeg",
+    "png",
+    "gif",
+    "webp",
+] }
+
+[dev-dependencies]
+rust_decimal_macros = "1" # P2b.2：evaluate golden 用 dec!() 字面量
+fflocore-testsupport = { workspace = true } # P0-0：AIMD per-key 退避测试起临时 Redis（feature `test-containers` 解 ignore）
+
+[features]
+# P0-0 激活测试中层：开此 feature 时 AIMD 触 Redis 测试**不再** `#[ignore]`——CI 集成 job 用
+# `cargo test -p fflocore-metering --features test-containers` 让 testcontainers 起临时 Redis 真跑
+# （含 F30 守护测试 `per_key_backoff_isolated_across_slots`）。默认关：`cargo test` 仍 ignore、无需 Docker。
+test-containers = []

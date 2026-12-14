@@ -1,0 +1,102 @@
+{{- /*
+sink_failures 告警规则（F7/G8 闭环：指标已可观测、告警入库版本化——「知道有指标但没人报警」缺口）。
+依赖 prometheus-operator 的 PrometheusRule CRD → 默认关（集群未装 operator 时渲染本文件会 apply 失败）。
+标签闭集与代码发射点同源（fflocore_sink_failures_total{sink, reason}）：
+  sink   : retention | metering | <旁路类别名>（ingress spawn_bounded）
+  reason : overflow（在途上限丢任务）| stall（任务超时被掐）| write（PG/CH 写失败）
+           | serialize | s3_upload | s3_serialize | oversize（full 档超限降级）
+*/ -}}
+{{- if .Values.monitoring.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "fflocore.fullname" . }}
+  labels:
+    {{- include "fflocore.labels" . | nindent 4 }}
+    {{- with .Values.monitoring.prometheusRule.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: fflocore-sink-failures
+      rules:
+        # 任何 sink 失败持续出现（含 oversize/serialize 等单条降级类）——先警示、人工判级。
+        - alert: FFLOCoreSinkFailures
+          expr: sum by (sink, reason) (increase(fflocore_sink_failures_total[10m])) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "FFLOCore sink {{`{{ $labels.sink }}`}} 持续失败（reason={{`{{ $labels.reason }}`}}）"
+            description: "近 10 分钟 {{`{{ $labels.sink }}`}} sink 持续出现 {{`{{ $labels.reason }}`}} 失败（{{`{{ $value }}`}} 次）。retention=留存内容丢失风险；metering=计费记录丢失风险。"
+        # 丢数据类（overflow=整任务丢 / write=记录写失败 / stall=任务超时掐死）高频率——计费/留存正在丢数据。
+        - alert: FFLOCoreSinkFailuresBurst
+          expr: sum by (sink) (increase(fflocore_sink_failures_total{reason=~"overflow|write|stall"}[5m])) >= {{ .Values.monitoring.prometheusRule.burstThreshold }}
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "FFLOCore sink {{`{{ $labels.sink }}`}} 高频丢数据"
+            description: "近 5 分钟 {{`{{ $labels.sink }}`}} sink 丢数据类失败 {{`{{ $value }}`}} 次（≥{{ .Values.monitoring.prometheusRule.burstThreshold }}）。下游（PG/CH/S3）疑似不可用或持续过载，计费/留存数据正在丢失，需立即介入。"
+    # F8.4 路由漂移监控：用既有路由指标（fflocore_routing_*，names.rs 同源）做漂移信号告警。规则只在配了
+    # 路由策略（FFLOCORE_ROUTING_POLICIES）时有真实序列；未配则指标恒 0、不触发。**「再校准」当前是人工
+    # 流程**（docs/runbooks/routing-drift.md：看告警→shadow 复核→手调 SemanticPolicy 质心/阈值）；自动离线
+    # 再校准（历史语料回灌 SemanticPolicySeed）属 P5.2b（设计完成、未实现），不在此告警的闭环内。
+    - name: fflocore-routing-drift
+      rules:
+        # 分类置信中位数持续偏低 → 嵌入模型/质心-阈值漂移嫌疑，语义降本误路由风险，建议按 runbook 重校准。
+        - alert: FFLOCoreRoutingConfidenceDrift
+          expr: histogram_quantile(0.5, sum by (le) (rate(fflocore_routing_confidence_bucket[30m]))) < {{ .Values.monitoring.prometheusRule.routingConfidenceFloor }}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "FFLOCore 语义路由置信中位数偏低（疑漂移）"
+            description: "近 30m 路由分类置信 p50 = {{`{{ $value }}`}} < {{ .Values.monitoring.prometheusRule.routingConfidenceFloor }} → 嵌入模型/质心可能漂移，语义降本路由误路由风险。按 routing-drift runbook 跑 shadow 复核并再校准 SemanticPolicy 阈值/质心。"
+        # 嵌入错误回落持续 → embedder 端点不可用或漂移，语义路由失效（回落入口模型，降本未生效）。
+        - alert: FFLOCoreRoutingEmbedErrors
+          expr: sum(increase(fflocore_routing_fallback_total{reason="embed_error"}[15m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "FFLOCore 语义路由频繁 embed_error 回落"
+            description: "近 15m 路由因 embed_error 持续回落入口模型（{{`{{ $value }}`}} 次）→ embedder 端点不可用或模型漂移，语义降本未生效。检查 FFLOCORE_ROUTING_EMBEDDER_ENDPOINT 健康与版本。"
+        # shadow 模式建议改写占比异常高 → 路由策略相对入口模型过激偏离/已漂移，shadow→live 切换前须复核。
+        - alert: FFLOCoreRoutingShadowRerouteHigh
+          expr: |
+            sum(rate(fflocore_routing_decisions_total{outcome="shadow"}[1h]))
+            / clamp_min(sum(rate(fflocore_routing_decisions_total[1h])), 1)
+            > {{ .Values.monitoring.prometheusRule.routingShadowRerouteCeil }}
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: "FFLOCore shadow 路由改写率偏高（疑漂移/过激）"
+            description: "近 1h shadow 模式下建议改写占比 = {{`{{ $value }}`}} > {{ .Values.monitoring.prometheusRule.routingShadowRerouteCeil }} → 路由策略可能过激或已漂移，切 live 前按 routing-drift runbook 复核降本质量与回退率。"
+    # 配置热重载半状态告警（审计 P0/P1-3）：admin 写活配置后**内核已热替换、但路由器重建失败** →「新内核 +
+    # 旧路由器」半状态会**持续到下次成功 reload**（state.rs `reload()` 据此置 1，`reload_router()` 成功置 0；
+    # boot 在 main.rs 置 0）。gauge 恒发射、series 始终存在，规则无条件包含。文件回滚由各 admin 写端点自带
+    # （catalog/retention/clientconfig：reload 失败 → atomic_write 回滚改前内容），本告警专盯**回滚救不了的
+    # 半状态**：内核接受了新配但路由器没跟上，语义降本路由仍按旧策略跑。
+    - name: fflocore-config-reload
+      rules:
+        - alert: FFLOCoreReloadRouterStale
+          expr: fflocore_reload_router_stale == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "FFLOCore 路由器配置陈旧（热重载半状态）"
+            description: "网关处于「新内核 + 旧路由器」半状态已持续 5m：某次热重载内核已替换但路由器重建失败（多为 FFLOCORE_ROUTING_POLICIES 文件坏或缺 embedder）。语义降本路由仍按旧策略运行。处置：检查 FFLOCORE_ROUTING_EMBEDDER_ENDPOINT 健康 + 核对路由策略文件，修好后重试 POST /admin/reload（成功后 gauge 自动归 0）；若策略文件本身坏，回退到上次可用版本再 reload。"
+    - name: fflocore-retention
+      rules:
+        - alert: FFLOCoreRetentionInactive
+          expr: fflocore_retention_active == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "FFLOCore 留存未在役"
+            description: "fflocore_retention_active 已持续 10m 为 0：ClickHouse 留存未配置、传输校验失败或启动建表失败，留存数据不会写入。请检查网关启动日志、ClickHouse/S3 就绪状态与留存配置。"
+{{- end }}

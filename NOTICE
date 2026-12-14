@@ -1,0 +1,15 @@
+FFLO·百工 FFLOCore
+Copyright 2026 FFLO·百工 FFLOCore contributors
+
+This product is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this product except in compliance with the License. A copy of
+the License is provided in the LICENSE file in the root of this repository, and
+is also available at http://www.apache.org/licenses/LICENSE-2.0.
+
+This product embeds and depends on TensorZero
+(https://github.com/tensorzero/tensorzero), Copyright TensorZero, Inc.,
+licensed under the Apache License, Version 2.0.
+
+A full inventory of third-party dependencies and their licenses is maintained in
+THIRD-PARTY-NOTICES.md. All third-party licenses are enforced against a
+permissive allowlist (no copyleft) by `cargo deny` (see deny.toml).

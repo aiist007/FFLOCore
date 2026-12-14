@@ -1,0 +1,17 @@
+[package]
+name = "fflocore-net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# 出站 SSRF 守卫（审计 P0-3）：跨 crate 共享的「目标 IP 黑段判定 + 出站 URL 安全校验」单一真源，
+# 供 genmedia 产物下载 / discovery 探测 / 其它出站客户端复用，避免 SSRF 判断各 crate 各自为政。
+# 叶子 crate：只依赖 tokio(DNS lookup_host) + url(解析) + reqwest(SSRF-safe 客户端的自定义 DNS resolver，
+# 闭合 rebind TOCTOU，B4)，不依赖任何 fflocore-* / tensorzero*。
+
+[dependencies]
+tokio = { workspace = true }   # lookup_host：主机名 → IP（逐 IP 校验黑段）
+url = { workspace = true }     # 出站 URL 解析（scheme/host/port）
+reqwest = { workspace = true } # B4：SSRF-safe 客户端（自定义 dns_resolver 钉死已校验 IP，闭合 rebind TOCTOU）

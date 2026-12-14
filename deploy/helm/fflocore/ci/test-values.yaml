@@ -1,0 +1,14 @@
+# 仅供 helm lint / helm template 渲染冒烟用的样例值（明显假值，绝非生产配置）。
+# 生产默认 fail-fast（secret.create=true 时 externalDatabase.url/admin.token 必填）是有意为之——
+# 本文件让 render/lint 在零额外 --set 下也能跑通，而不削弱生产安全。
+#   helm lint     deploy/helm/fflocore -f deploy/helm/fflocore/ci/test-values.yaml
+#   helm template deploy/helm/fflocore -f deploy/helm/fflocore/ci/test-values.yaml
+# 真实部署见 docs/deployment.md（用 secret.existingSecret 引用集群既有 Secret，或真实 --set）。
+externalDatabase:
+  url: postgres://fflocore:example-not-real@postgres.example:5432/fflocore
+admin:
+  token: example-admin-token-not-for-production
+# 渲染冒烟覆盖 PrometheusRule 模板（生产默认关，依赖 prometheus-operator CRD）。
+monitoring:
+  prometheusRule:
+    enabled: true

@@ -1,0 +1,2 @@
+// FFLOCORE_CONSOLE_ASSET
+export const marker = "FFLOCORE_CONSOLE_ASSET";

@@ -1,0 +1,5 @@
+# 固定工具链：与 P0 spike 实测一致（rustc 1.94.1），满足 TensorZero 的 rust-version。
+# edition 2024 需 rustc >= 1.85，1.94 满足。
+[toolchain]
+channel = "1.94.1"
+components = ["rustfmt", "clippy"]

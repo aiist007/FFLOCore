@@ -1,0 +1,42 @@
+# Pilot L3 语义降本路由策略（routing-efficiency-benchmark-v2 的 L2 路由质量测试所用策略）。
+# 挂载到容器 /etc/fflocore/routing-policies.toml，env FFLOCORE_ROUTING_POLICIES 指向它。
+# mode=live：真正改写 effective model（响应体 model 字段即被路由到的模型，供效率测试观测）。
+# 语义：embed 入站 prompt（baai/bge-m3 via NVIDIA NIM）→ 余弦比各类别质心 → ≥ score_threshold 即路由。
+# 低于阈值 → 回落到请求里指定的 model（passthrough，不强路由）。
+
+[[routing_policy]]
+# 无 org_id = 默认策略（passthrough 模式无租户，走默认行）。
+mode = "live"
+
+[routing_policy.semantic]
+# 最小余弦（bge-m3 归一化向量）。低于 → 不强路由、用请求 model。可按测试结果调。
+score_threshold = 0.45
+
+[[routing_policy.semantic.categories]]
+name = "simple"
+tier = "cheap"
+target_model = "qwen"
+utterances = [
+  "hi there",
+  "hello, how are you",
+  "what is 2 + 2",
+  "translate good morning into chinese",
+  "what day is it today",
+  "give me a synonym for happy",
+  "summarize this sentence in five words",
+  "what's the capital of france",
+]
+
+[[routing_policy.semantic.categories]]
+name = "complex"
+tier = "strong"
+target_model = "mimo-v2.5-pro"
+utterances = [
+  "prove that there are infinitely many prime numbers",
+  "design a fault-tolerant distributed consensus protocol and justify the trade-offs",
+  "write a complete red-black tree implementation in rust with deletion",
+  "analyze the time and space complexity of this dynamic programming solution and optimize it",
+  "explain the CAP theorem trade-offs for a multi-region transactional database",
+  "derive the backpropagation equations for a two-layer neural network",
+  "refactor this concurrent code to eliminate the data race and prove it is correct",
+]

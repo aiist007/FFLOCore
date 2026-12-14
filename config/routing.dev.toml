@@ -1,0 +1,26 @@
+# dev 实时降本路由策略 —— 本地开发栈默认挂载（FFLOCORE_ROUTING_POLICIES=config/routing.dev.toml）。
+# 配了本文件即「实时降本路由已启用」（控制台「路由优化」页不再提示未配置）。
+#
+# 为什么是这份而非 config/routing.toml：后者含 semantic 语义档（按 prompt 语义降本），boot 期需 embedder
+# sidecar（docker-compose.embedder.yml）才能 embed 话术质心；dev 默认不挂 embedder。本文件**纯条件路由**
+# （规则匹配，零 embedder 依赖），可直接随 dev 栈起，免起 sidecar。要试语义路由：用 config/routing.toml 模板
+# + 起 embedder + 配 FFLOCORE_ROUTING_EMBEDDER_*。
+#
+# 默认 shadow——只记录路由决策、不真改写（观测优先，安全）。确认无误后热切真降本（免改文件免重启）：
+#   PUT /admin/routing/default {"mode":"live"}    # off | shadow | live
+# 模式 / 条件规则均可在运行时经 admin API（operator+）热改：GET/PUT /admin/routing/{org}、
+# POST/PUT/DELETE /admin/routing/{org}/conditional。{org}="default" 指下面这条无 org_id 的默认策略行。
+#
+# 红线：本文件入仓、非密——只放模型名 / 谓词，绝不放任何 key。
+
+[[routing_policy]]
+# org_id 省略 = 默认策略（覆盖所有未单独配置的租户）。按租户覆盖：另起 [[routing_policy]] 带 org_id = "acme"。
+mode = "shadow"
+
+# 条件路由示例：入口模型名前缀命中即（在 shadow 下「假装」）改写到目标，观测改写占比与潜在节省。
+# 目标 / 入口均为 config/providers.dev.toml 里的真实模型：把重模型 deepseek-v4-pro 降到更便宜的
+# deepseek-v4-flash。切 live 后即真降本。删它或改 target 走控制台「路由优化」页即可。
+[[routing_policy.conditional]]
+name = "pro-to-flash-demo"
+target_model = "deepseek-v4-flash"
+when = { type = "model", op = "prefix", value = "deepseek-v4-pro" }

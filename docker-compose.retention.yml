@@ -1,0 +1,63 @@
+# 内容留存 full 档（P3b）overlay —— 叠加到 docker-compose.prod.yml（非独立栈）。
+# 启用：
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.retention.yml up -d --build
+# .env.prod 须设 CLICKHOUSE_PASSWORD / MINIO_PASSWORD，并取消注释 FFLOCORE_CLICKHOUSE_URL / FFLOCORE_S3_* 段。
+# 拆成独立 overlay（而非 profile）：compose 对单文件内所有服务（含未激活 profile）做变量插值，
+# 若把 CH/MinIO 的必填口令塞进主文件，核心栈（不用留存）也会被强制设这些密钥——故隔离到 overlay。
+
+# ★项目名必须钉死★：见 docker-compose.yml 同名键的完整说明。overlay 也要写——多 `-f` 时 name 按
+# 末位优先合并，各文件写同一值才不会因 -f 顺序不同而漂移。本文件是叠加在 prod 上的 overlay，
+# 故取值必须与 docker-compose.prod.yml 一致（`rustpantheon-prod`，与 dev 栈隔离）。
+name: rustpantheon-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    environment:
+      CLICKHOUSE_DB: pantheon
+      CLICKHOUSE_USER: pantheon
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?retention overlay 须设 CLICKHOUSE_PASSWORD}
+    volumes:
+      - pantheon_ch_prod:/var/lib/clickhouse
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: pantheon
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?retention overlay 须设 MINIO_PASSWORD}
+    volumes:
+      - pantheon_minio_prod:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+    restart: unless-stopped
+
+  gateway:
+    depends_on:
+      clickhouse: { condition: service_healthy }
+      minio: { condition: service_healthy }
+
+volumes:
+  pantheon_ch_prod:
+    name: rustpantheon_pantheon_ch_prod
+  pantheon_minio_prod:
+    name: rustpantheon_pantheon_minio_prod

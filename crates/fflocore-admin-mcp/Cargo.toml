@@ -1,0 +1,30 @@
+# 控制面 MCP server（CF One stack 借鉴线②：typed MCP，凭证不入模型上下文）。
+# 独立二进制、**不在**网关进程内：经 HTTP 调 /admin/*，admin token 由本进程 env 持有（MCP 宿主注入），
+# 模型侧只见工具面。工具面 = 只读 + dry-run 预览**半**（零 commit/write 工具）——落地动作留给人
+#（console 二次确认 / curl），dry-run→人审→apply 闸的「人审」环节不被 agent 短路。详见 src/lib.rs 顶注。
+[package]
+name = "fflocore-admin-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "fflocore-admin-mcp"
+path = "src/main.rs"
+
+[dependencies]
+rmcp = { workspace = true }        # 官方 MCP Rust SDK：stdio server + tool 宏 + schemars 入参 schema
+tokio = { workspace = true }       # 异步 runtime（stdio serve；workspace 已带 full）
+serde = { workspace = true }       # 工具入参结构（workspace 已带 derive）
+serde_json = { workspace = true }  # 预览请求体构造 + 响应 pretty 化
+reqwest = { workspace = true }     # 网关 /admin HTTP 客户端（rustls+json，已在树）
+url = { workspace = true }         # path segment 百分号转义（org 入参不可信，防路径/查询注入）
+secrecy = { workspace = true }     # admin token 脱敏（Debug 不露；只在 Authorization 构造处 expose）
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true } # 日志走 stderr——stdout 是 MCP JSON-RPC 传输通道，绝不可污染
+
+[dev-dependencies]
+wiremock = { workspace = true }    # 假网关：冻结「预览必发 dry_run=true」「token 只进 header」等承重不变量

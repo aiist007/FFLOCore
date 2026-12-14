@@ -1,0 +1,56 @@
+# cargo-deny —— 许可红线守护（CI 消费：`cargo deny check licenses`）。
+# 铁律：零 GPL / AGPL / LGPL / SSPL / BUSL——对外私有化闭源分发，严禁 copyleft / 网络 copyleft 污染。
+#   · TensorZero = Apache-2.0（可嵌闭源）；FFLO 自有代码 = Apache-2.0。
+#   · new-api = AGPL-3.0：仅 clean-room 参考设计意图，绝不作为依赖链接进来——依赖图里不应出现其任何 crate。
+# 机制：采用「白名单」——未列入 allow 的许可一律报错，GPL/AGPL/SSPL/BUSL 均不在白名单 = 自动拦截。
+# 说明：需 cargo-deny >= 0.16（新 schema）；P1.0 本机未安装，接 CI 时校验（`cargo install cargo-deny`）。
+
+[graph]
+all-features = true
+
+[licenses]
+confidence-threshold = 0.9
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",        # MIT No Attribution：比 MIT 更宽松（经 tensorzero→jsonschema→borrow-or-share 传入）
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "BSL-1.0",      # Boost：宽松许可、无 copyleft（OSI/FSF 认证）；经 tensorzero→redis→xxhash-rust 传入，非自有代码
+    "CDLA-Permissive-2.0",  # 社区数据许可 Permissive 变体（无 share-alike/copyleft）：webpki-roots/-root-certs 的 CA 证书数据，经 tensorzero/sqlx 传入
+    "Zlib",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "MPL-2.0",      # 文件级 copyleft，非传染整体，按需逐例确认
+    "OpenSSL",
+]
+
+[bans]
+multiple-versions = "warn"
+
+[advisories]
+# 审计 R5/F4：CI 现已执行 `cargo deny check advisories`（此前只 check licenses）。收紧 yanked 为 deny。
+yanked = "deny"
+# RUSTSEC-2024-0436：`paste 1.0.15` 已 archived/unmaintained（非漏洞，仅停维护）。已实证它**仅经
+# tensorzero client 的 [dev-dependencies] 引入**（`cargo tree -i paste -e no-dev` 为空 → 不进生产二进制），
+# 故 ignore；待上游 TZ 替换 paste 后移除本条。
+# RUSTSEC-2026-0194/0195：quick-xml 0.39.4 `NsReader` 二次方重复属性检查 / 无界命名空间分配 DoS。
+# 修复只在 quick-xml >= 0.41.0，而它经 TZ→object_store 0.13（钉 0.39 系）传入——正修须上游 TZ 升 rev
+# 带动 object_store，`cargo update -p quick-xml` 跨不过 semver。暴露面已实证受限：fflocore 自有 crate
+# 零 object_store 依赖（留存 S3 走 reqwest 自研客户端，`crates/fflocore-retention` 无 quick-xml），
+# NsReader 仅在 TZ 的 object_store 路径解析**配置的存储端点**响应（非用户可控输入）。
+# 移除条件：TZ rev bump 后 `cargo tree -i quick-xml` 显示 >= 0.41 即删本两条。
+ignore = ["RUSTSEC-2024-0436", "RUSTSEC-2026-0194", "RUSTSEC-2026-0195"]
+
+# 安全 R11/F5：TZ 已切 git+rev 依赖（Cargo.lock 锁 SHA），按当年注释承诺收紧为 allow-list——
+# 依赖图里出现任何白名单之外的 git 来源即 deny（CI 跑 `cargo deny check sources`）。
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = [
+    "https://github.com/tensorzero/tensorzero",   # L4 内核（rev 钉死见根 Cargo.toml）
+    "https://github.com/tensorzero/durable",      # TZ 自带 git 依赖
+    "https://github.com/hyperium/mime",           # TZ 自带 git 依赖
+]

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "positions": [
+    "coding"
+  ],
+  "memory": {
+    "distillation": {
+      "enabled": false
+    }
+  },
+  "audit": {
+    "payload": "sandbox-denied@1",
+    "endpoint": "https://gateway.example.com:8888/v1/audit/sandbox",
+    "families": [
+      "sandbox-denial"
+    ],
+    "intervalSeconds": 300,
+    "maxFactsPerRun": 200,
+    "chainIdentity": "none"
+  }
+}

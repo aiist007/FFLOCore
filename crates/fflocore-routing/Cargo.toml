@@ -1,0 +1,21 @@
+[package]
+name = "fflocore-routing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-ir = { workspace = true }            # extract_query 读取中立 IrRequest（kernel-free）
+fflocore-observability = { workspace = true } # embed 延迟/缓存指标名常量（TZ-free，守零-TZ）
+async-trait = { workspace = true }            # Router/Embedder trait 的 dyn 兼容 async fn
+reqwest = { workspace = true }                # OpenAiEmbedder → /v1/embeddings（json+tls，retention 已用、在树）
+serde = { workspace = true }                  # embedding 响应反序列化
+serde_json = { workspace = true }             # embedding 请求/响应 JSON
+sha2 = { workspace = true }                   # CachingEmbedder content-hash（在树）
+metrics = { workspace = true }                # embed_seconds / cache hit-miss facade
+# L3.2 全部依赖均已在 workspace.lock（gateway/retention 已编译）→ 无新增 [[package]]，仅本 crate 依赖列表增长。
+
+[dev-dependencies]
+tokio = { workspace = true }   # Router/Embedder trait 的 #[tokio::test]

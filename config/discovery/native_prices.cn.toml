@@ -1,0 +1,1132 @@
+# 国产原生 RMB 刊例价（curated；Phase 2 人工闸的产出）
+#
+# 数字来源：厂商中文官网定价页（各条 source_url），2026-09-11 人工闸核对。
+# - 单位统一「每百万 token」；currency 必须显式写。
+# - provenance 不在此声明：加载器对本文件每条强制 native_official。
+# - tiers[].kind 须为计费侧真会消费的两类档之一（守卫 builtin_tiers_parse_as_context_bands_with_base_price）：
+#     上下文长度档 context_gt_<N> / context_<LO>_plus / context_<LO>_<HI>  → 带**绝对档价** input/output
+#     峰谷时段档   peak_<HHMM>_<HHMM> / offpeak_<HHMM>_<HHMM>（北京时间）  → 带**倍率** multiplier
+#   两类载荷不得互串；时段档倍率覆盖所有计费项（含 cache 读/写），可与上下文档叠乘。
+# - 抓取自动化（URL 注册表 + fetch + 快照 + diff）留 Phase 2b；本文件目前靠人工录入 + 核对。
+
+# 历史 DeepSeek-V4-Flash：缓存命中价为首发价的 1/10（保留历史模型身份与价格）。
+[[price]]
+provider = "deepseek"
+model = "deepseek-v4-flash"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0        # 缓存未命中
+cache_read = 0.02  # 缓存命中
+output = 2.0
+
+# 官网新模型名 DeepSeek Flash：原厂 provider 的具名价格与空键兜底保持一致。
+[[price]]
+provider = "deepseek"
+model = "deepseek-flash"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/"
+input = 1.0
+cache_read = 0.02
+output = 4.0
+
+[[price.tiers]]
+kind = "peak_0900_1200"
+multiplier = 2.0
+
+[[price.tiers]]
+kind = "peak_1400_1800"
+multiplier = 2.0
+
+# DeepSeek Pro（官网当前名称 DeepSeek-V4-Pro-0813）：闲时 ¥4.5/¥13.5，缓存命中 ¥0.15。
+[[price]]
+provider = "deepseek"
+model = "deepseek-v4-pro"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/"
+input = 4.5
+cache_read = 0.15
+output = 13.5
+
+[[price.tiers]]
+kind = "peak_0900_1200"
+multiplier = 2.0
+
+[[price.tiers]]
+kind = "peak_1400_1800"
+multiplier = 2.0
+
+# 空键兜底：deepseek-v4-pro 经 qwen/nebula 等中转或多渠道轮转（served_by≠deepseek，主 provider 解析为
+# relay 名/空）时，按 DeepSeek 官网刊例价计——与渠道无关，同 deepseek-v4-flash「""/sensenova/deepseek 三键
+# 同官网价」成例。守卫 native_price::builtin_deepseek_v4_pro_empty_key_matches_official 钉死与原厂键同价。
+[[price]]
+provider = ""
+model = "deepseek-v4-pro"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/"
+input = 4.5
+cache_read = 0.15
+output = 13.5
+
+[[price.tiers]]
+kind = "peak_0900_1200"
+multiplier = 2.0
+
+[[price.tiers]]
+kind = "peak_1400_1800"
+multiplier = 2.0
+
+# 官网新模型名 DeepSeek Flash：provider 暴露的 deepseek-v4.1-flash 统一按此 canonical key 归并。
+[[price]]
+provider = ""
+model = "deepseek-flash"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/"
+input = 1.0
+cache_read = 0.02
+output = 4.0
+
+[[price.tiers]]
+kind = "peak_0900_1200"
+multiplier = 2.0
+
+[[price.tiers]]
+kind = "peak_1400_1800"
+multiplier = 2.0
+
+# 兼容别名：deepseek-chat=非思考、deepseek-reasoner=思考模式，二者均 = deepseek-v4-flash 同价，
+# 将于北京时间 2026/07/24 23:59 弃用。
+[[price]]
+provider = "deepseek"
+model = "deepseek-chat"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+cache_read = 0.02
+output = 2.0
+
+[[price]]
+provider = "deepseek"
+model = "deepseek-reasoner"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+cache_read = 0.02
+output = 2.0
+
+# 计费侧无需再改：cost() 按北京时间判窗并对所有计费项整体乘算。
+
+# ───── MiniMax（稀宇极智）· minimaxi.com 国内开放平台 ─────
+# provider 字段 = models.dev slug `minimax-cn`（国内站 minimaxi.com；金样本 SAMPLE_MODELS 已含 MiniMax-M2）。
+# 全系按量计费标准档：输入 2.1 / 输出 8.4 元（统一），缓存写 2.625；缓存读 M2/M2.1/M2.5 = 0.21、M2.7 = 0.42。
+# 高速档（*-highspeed，输入 4.2 / 输出 16.8）暂不录，按需补；M3 国内站未见 CNY 刊例，缓。
+[[price]]
+provider = "minimax-cn"
+model = "MiniMax-M2"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.21
+cache_write = 2.625
+
+[[price]]
+provider = "minimax-cn"
+model = "MiniMax-M2.1"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.21
+cache_write = 2.625
+
+[[price]]
+provider = "minimax-cn"
+model = "MiniMax-M2.5"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.21
+cache_write = 2.625
+
+# MiniMax-M2.7：当前旗舰；缓存读 0.42（高于 M2/M2.5 的 0.21）。
+[[price]]
+provider = "minimax-cn"
+model = "MiniMax-M2.7"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.42
+cache_write = 2.625
+
+# ───── Kimi / 月之暗面（moonshot）· api.moonshot.cn 国内开放平台 ─────
+# provider = models.dev slug `moonshotai-cn`（国内站 api.moonshot.cn）。官网首页 + K2.5 定价页 2026-06-04 核对。
+# cache_read = 缓存命中价（小米/Kimi/DeepSeek 同口径）。moonshot-v1 老系列（v1-8k/32k/128k 输入=输出 12/24/60）暂不录。
+[[price]]
+provider = "moonshotai-cn"
+model = "kimi-k2.6"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.moonshot.cn"
+input = 6.5
+output = 27.0
+cache_read = 1.1
+
+[[price]]
+provider = "moonshotai-cn"
+model = "kimi-k2.5"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.kimi.com/docs/pricing/chat-k25"
+input = 4.0
+output = 21.0
+cache_read = 0.7
+
+# ───── 小米 MiMo · api.xiaomimimo.com 国内开放平台 ─────
+# provider = models.dev slug `xiaomi`（国内站）。2026-05-27 永久降价后国内统一价（不再分上下文档），2026-06-04 核对。
+# 缓存命中价极低（v2.5-pro 0.025 / v2.5 0.02），对标 DeepSeek-V4-Pro。缓存写当前限时免费，故不列 cache_write。
+[[price]]
+provider = "xiaomi"
+model = "mimo-v2.5-pro"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 3.0
+output = 6.0
+cache_read = 0.025
+
+[[price]]
+provider = "xiaomi"
+model = "mimo-v2.5"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+# ───── 通义千问 / 阿里云百炼 · dashscope.aliyuncs.com 国内（华北2·北京）─────
+# provider = models.dev slug `alibaba-cn`（中国内地部署区）。help.aliyun.com 2026-06-04 核对。
+# 旗舰分档计价：基础 input/output = 最低档 [0,32K]，更长上下文档进 [[price.tiers]]。
+# qwen3.7-max：当前最新旗舰，1M 内统一价、不分档。
+[[price]]
+provider = "alibaba-cn"
+model = "qwen3.7-max"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://help.aliyun.com/zh/model-studio/model-pricing"
+input = 12.0
+output = 36.0
+
+# qwen3-max：按输入长度三档（[0,32K]=2.5/10、(32K,128K]=4/16、(128K,256K]=7/28）。
+[[price]]
+provider = "alibaba-cn"
+model = "qwen3-max"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://help.aliyun.com/zh/model-studio/model-pricing"
+input = 2.5
+output = 10.0
+
+[[price.tiers]]
+kind = "context_32k_128k"
+input = 4.0
+output = 16.0
+
+[[price.tiers]]
+kind = "context_128k_256k"
+input = 7.0
+output = 28.0
+
+# ───── 智谱 GLM / 智谱AI · open.bigmodel.cn 国内 ─────
+# provider = models.dev slug `zhipuai`（国内站）。智谱中文官方定价页 2026-09-11 核对。
+# 按输入长度分档：基础 = [0,32K]，更长档进 tiers。注：glm-4.7 另有「输出长度档」（输出>0.2K 输入档上浮），
+# 单维 PriceTier 表达不了，此处只录输出短档主价，完整双维档见 source_url。
+[[price]]
+provider = "zhipuai"
+model = "glm-5.1"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 6.0
+output = 24.0
+cache_read = 1.3
+
+[[price.tiers]]
+kind = "context_32k_plus"
+input = 8.0
+output = 28.0
+
+[[price]]
+provider = "zhipuai"
+model = "glm-5"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 4.0
+output = 18.0
+cache_read = 1.0
+
+[[price.tiers]]
+kind = "context_32k_plus"
+input = 6.0
+output = 22.0
+
+[[price]]
+provider = "zhipuai"
+model = "glm-4.7"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 2.0
+output = 8.0
+cache_read = 0.4
+
+[[price.tiers]]
+kind = "context_32k_200k"
+input = 4.0
+output = 16.0
+
+# ════════════════════════════════════════════════════════════════════════════
+# 矩阵目录代表模型（按 fflocore-providers::MATRIX 的 provider_key + upstream_model 键入）
+# ────────────────────────────────────────────────────────────────────────────
+# 为什么单列这一段：上面的条目按 models.dev slug（alibaba-cn / zhipuai / moonshotai-cn / xiaomi /
+# minimax-cn）键入，仅在「发现向导」用户显式输入该 slug 时才命中；而「模型目录」「可用模型」与
+# 「计费」三处查价用的都是矩阵 provider_key（qwen / zhipu / moonshot / …，见
+# crates/fflocore-providers/src/lib.rs MATRIX）+ 矩阵 upstream_model。两套键名不交叠（仅 deepseek
+# 重合），故旧 slug 段在控制台目录里几乎从不命中。此段按矩阵键补 16 个国产一方厂商代表模型的 RMB
+# 刊例价，让模型目录/可用模型直接显示价格（计费侧 served_by 命中同键时亦按此 RMB 计）。
+# 数字 2026-06-08 联网查各厂商官方定价页 + 交叉核对录入；各条带 source_url + as_of；单位「每百万 token」。
+# 查不到权威现价的型号（近未来/已下架/仅 USD 国际计价）留 TODO 注释、不臆造，见本段末。
+
+# 通义千问 qwen-max（阿里云百炼·中国内地；非思考模式标准价）。矩阵沿用旧名 qwen-max，内地现售旗舰
+# 已改名 qwen3-max（见上 alibaba-cn 段）；此处补 qwen-max 刊例价供目录显示。
+[[price]]
+provider = "qwen"
+model = "qwen-max"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://help.aliyun.com/zh/model-studio/model-pricing"
+input = 2.4
+output = 9.6
+
+# 智谱 GLM-4.6（open.bigmodel.cn 按量付费，输入/输出同价 ¥5/百万）。官网已主推 GLM-4.7/5，4.6 为旧版；
+# 国际站 z.ai 另按 USD 计（见本段末 zai TODO）。
+[[price]]
+provider = "zhipu"
+model = "glm-4.6"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 5.0
+output = 5.0
+
+# Kimi moonshot-v1-8k（月之暗面 platform.moonshot.cn；2025-04 降价后价）。缓存按 create/storage/call
+# 计、非简单 per-token，故不录 cache_read。
+[[price]]
+provider = "moonshot"
+model = "moonshot-v1-8k"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://platform.moonshot.cn"
+input = 2.0
+output = 10.0
+
+# 豆包 Seed 2.0 Pro（火山方舟 volcengine）。
+[[price]]
+provider = "doubao"
+model = "doubao-seed-2-0-pro-260215"
+currency = "cny"
+as_of = "2026-06-25"
+source_url = "https://www.volcengine.com/docs/82379/1528497"
+input = 2.0
+output = 8.0
+
+# 豆包 Seed 1.6 Thinking（火山方舟 volcengine）。
+[[price]]
+provider = "doubao"
+model = "doubao-seed-1.6-thinking"
+currency = "cny"
+as_of = "2026-06-25"
+source_url = "https://www.volcengine.com/docs/82379/1528497"
+input = 0.8
+output = 2.0
+
+# 文心 ERNIE-4.0-8K（百度千帆；取「刊例价调整公告」末次值）。该型号已被 ERNIE-4.5/5.0 取代、不在现行
+# 价目，接入应改用新版；此价仅供目录显示。
+[[price]]
+provider = "ernie"
+model = "ernie-4.0-8k"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://ai.baidu.com/ai-doc/WENXINWORKSHOP/3m1jdtoz1"
+input = 30.0
+output = 90.0
+
+# 小米 MiMo mimo-v2.5-pro（platform.xiaomimimo.com）。与上 xiaomi 段同价，此处按矩阵 provider_key=mimo 补。
+[[price]]
+provider = "mimo"
+model = "mimo-v2.5-pro"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 3.0
+output = 6.0
+cache_read = 0.025
+
+# mimo2 provider 显式键（双 key 轮转归因到 mimo2 时命中此条）。
+[[price]]
+provider = "mimo2"
+model = "mimo-v2.5-pro"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 3.0
+output = 6.0
+cache_read = 0.025
+
+# provider="" 兜底：mimo 配双 key（mimo+mimo2 轮转抗限流）时 routing 数组>1，single_provider_for 返
+# None，metering 落到空串 provider 查价。加此条让空串归因命中 CNY，根治「mimo 双 key 时计费回落 USD
+# 种子价」（用户复报；PR#227 曾以 provider="mimo2" 显式键试修但归因到的是空串非 mimo2 故未生效）。
+# 安全边界：mimo/mimo2 是小米同厂双 key、同价；model_id `mimo-v2.5-pro` 系小米专属命名，不会被异价
+# provider 服务——故空串只可能命中此 CNY 价，无误计费风险（守卫测试 builtin_empty_provider_mimo_
+# fallback_matches_named 钉死 ""==mimo==mimo2 三键同价，未来价差立即 CI 红）。
+# 计费口径（用户拍板 2026-06-20）：对客户计费按**模型原厂官网刊例价**、与服务 provider 无关——故空串
+# 兜底成官网价恒正确，不存在「渠道价差」概念（正面消除 Codex 当初删此兜底时的「未来 provider 价差致
+# 误计费」担忧）。转售他厂的模型同口径兜底成原厂官网价，见商汤段 deepseek-v4-flash。
+[[price]]
+provider = ""
+model = "mimo-v2.5-pro"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 3.0
+output = 6.0
+cache_read = 0.025
+
+# 阶跃星辰 step-2-16k（platform.stepfun.com；万亿参数旗舰，价偏高；命中缓存 7.6）。
+[[price]]
+provider = "stepfun"
+model = "step-2-16k"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://platform.stepfun.com/docs/zh/guides/pricing/details"
+input = 38.0
+output = 120.0
+cache_read = 7.6
+
+# 零一万物 Yi-Lightning（platform.lingyiwanwu.com；官方「0.99元/百万token」统一价，进出同价）。
+[[price]]
+provider = "yi"
+model = "yi-lightning"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://platform.lingyiwanwu.com"
+input = 0.99
+output = 0.99
+
+# 讯飞星火 Spark Max（generalv3.5；科大讯飞公开报价 0.21元/万tokens ≈ ¥21/百万）。输入/输出未单列，
+# 暂按统一价记，待官方价目核对拆分。
+[[price]]
+provider = "iflytek"
+model = "generalv3.5"
+currency = "cny"
+as_of = "2026-06-08"
+source_url = "https://xinghuo.xfyun.cn/sparkapi"
+input = 21.0
+output = 21.0
+
+# z.ai GLM-4.6（zai = 智谱国际站，对外按 USD ~$1.2 in / $4 out 计）。此处补国内 GLM-4.6 等价 RMB（同 zhipu
+# 段）供目录统一以 RMB 展示；若按国际 USD 实计，应由人工闸改 currency=usd 录国际价。
+[[price]]
+provider = "zai"
+model = "glm-4.6"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 5.0
+output = 5.0
+
+# 小米 MiMo mimo-v2.5（platform.xiaomimimo.com 2026-06-10 复核：与 xiaomi 段同价）。按矩阵/运行时
+# provider_key=mimo 补别名行——此前只有 (mimo, mimo-v2.5-pro)，缺这条导致 mimo-v2.5 回落 USD 种子价（用户报）。
+# asr（¥0.5/小时）/tts（限免）按音频时长计费，无法以 每百万token 表达，不入本表。
+[[price]]
+provider = "mimo"
+model = "mimo-v2.5"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+[[price]]
+provider = "mimo2"
+model = "mimo-v2.5"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+# provider="" 兜底（同 mimo-v2.5-pro：双 key 轮转空串归因命中 CNY；安全边界与守卫见上 mimo-v2.5-pro 段注释）。
+[[price]]
+provider = ""
+model = "mimo-v2.5"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.xiaomimimo.com/docs/zh-CN/price/pay-as-you-go"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+# ───── MiniMax-M3 / M2.7-highspeed（platform.minimaxi.com 2026-06-10 刊例;此前「暂留缺口」已解）─────
+# M3 标准档：≤512k 输入享长期 5 折（基础价档）；>512k 进 [[price.tiers]]。Priority 加速档（3.15/12.6）不录,
+# 按标准档计（保守不超收）。M3 未公布 cache_write,不录。三键齐配：minimax-cn=models.dev slug、
+# minimax=矩阵 provider_key（矩阵 alias 拼写 Minimax-M3）、xyminimax=第三方中继 mimimax.cn 运行时键
+#（转售官方模型,按官方刊例录;中继渠道实际结算或异,人工闸后续核）。
+[[price]]
+provider = "minimax-cn"
+model = "MiniMax-M3"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.42
+
+[[price.tiers]]
+kind = "context_gt_512k"
+input = 4.2
+output = 16.8
+
+[[price]]
+provider = "minimax-cn"
+model = "MiniMax-M2.7-highspeed"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 4.2
+output = 16.8
+cache_read = 0.42
+cache_write = 2.625
+
+[[price]]
+provider = "minimax"
+model = "MiniMax-M3"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.42
+
+[[price.tiers]]
+kind = "context_gt_512k"
+input = 4.2
+output = 16.8
+
+[[price]]
+provider = "xyminimax"
+model = "MiniMax-M3"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.42
+
+[[price.tiers]]
+kind = "context_gt_512k"
+input = 4.2
+output = 16.8
+
+[[price]]
+provider = "xyminimax"
+model = "MiniMax-M2.7-highspeed"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 4.2
+output = 16.8
+cache_read = 0.42
+cache_write = 2.625
+
+# provider="" 兜底（同 mimo 段）：MiniMax-M3 / M2.7-highspeed 配多 key（minimax-cn 官方 + xyminimax 中继
+# 等轮转）时 routing 数组>1，single_provider_for 返 None，metering 落到空串 provider 查价。此前无空串条
+# → 落空 → 缺价（用户报 2026-06-20：成本归因 MiniMax-M3 6 请求 currency=null/缺价；by=provider 实测该
+# 桶 provider=NULL）。加此条让空串归因命中 CNY 官网刊例。安全边界同 mimo：model_id `MiniMax-M3` /
+# `MiniMax-M2.7-highspeed` 系 MiniMax（稀宇极智）专属命名，不会被异价 provider 服务；且计费按模型原厂
+# 官网刊例价、与服务 provider 无关（用户拍板 2026-06-20）——故空串兜底成官网价恒正确，无误计费风险
+# （守卫测试 builtin_empty_provider_minimax_fallback_matches_named 钉死 ""==minimax-cn==xyminimax 同价）。
+[[price]]
+provider = ""
+model = "MiniMax-M3"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.42
+
+[[price.tiers]]
+kind = "context_gt_512k"
+input = 4.2
+output = 16.8
+
+[[price]]
+provider = ""
+model = "MiniMax-M2.7-highspeed"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 4.2
+output = 16.8
+cache_read = 0.42
+cache_write = 2.625
+
+# ───── 商汤日日新 SenseNova Token Plan（token.sensenova.cn;2026-06-10 公测期全免费）─────
+# 官网（sensenova.cn/token-plan）：公测期按调用次数限额（自研模型 1500 次/5h、deepseek 转售 150 次/5h），
+# 非按 token 计费;API /models 的 pricing 字段全 0（实测）。
+# ⚠️ 计费口径（用户拍板 2026-06-20）：对客户计费按**模型原厂官网刊例价**，与服务渠道无关——商汤公测
+#    0 元是我方进货成本、非对客户售价。故本段两类分开：
+#    · 商汤**自研**模型（sensenova-6.7/6.8-flash-lite / sensenova-u1-fast / sensenova-u1.5-lite，见下）→ 官网价即商汤公测 0 元，
+#      录 0（录 0 价=「免费」记 cost=0，区别于「缺价」NULL 不计）。
+#    · 商汤**转售** DeepSeek（deepseek-v4-flash）→ 按历史 DeepSeek 官网闲时刊例价 ¥1/¥2 计，**非**商汤 0 元。
+[[price]]
+provider = "sensenova"
+model = "deepseek-v4-flash"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+# provider="" 兜底：deepseek-v4-flash 配三 provider 轮转（sensenova/nvidia/deepseek）→ routing 数组>1
+# → single_provider_for 返 None → metering 空串查价。按上述口径，无论归因到哪个渠道都按 DeepSeek 官网
+# 价，故空串兜底 == 历史 DeepSeek 官网闲时 ¥1/¥2（与具名 sensenova/deepseek 同价，计费口径下无渠道价差——这也
+# 正面消除 Codex「provider 价差致误计费」担忧）。守卫测试 builtin_deepseek_flash_bills_official_price_
+# across_providers 钉死三键同为官网价。
+[[price]]
+provider = ""
+model = "deepseek-v4-flash"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+[[price]]
+provider = "sensenova"
+model = "sensenova-6.7-flash-lite"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+# SenseNova 6.8 Flash Lite Preview（2026-08-11 上线，商汤同步把 Token Plan 的 flash-lite 从 6.7 换成 6.8）。
+# 官网/平台文档暂未单列 6.8 刊例价（预览版，仍在 Token Plan 公测免费口径内）→ 沿用 6.7 同段的 0 元录法。
+# ★两把键都要★——**只录具名 `sensenova` 会漏掉自己的 anthropic 原生变体**：
+#   · chat 基名 `sensenova-6.8-flash-lite` routing=["sensenova"] 单 provider → 具名键命中；
+#   · `sensenova-6.8-flash-lite#anthropic` routing 是 sensenova-anthropic + sensenova1..5-anthropic 六把轮换槽
+#     → `single_provider_for` 返 None → 预算闸按**空串**查价（budget.rs:562），且六个槽名没一个等于 `sensenova`。
+# 少了空键行，有预算的 org 一调这条别名就被判「无价」fail-closed 拦成 402（BlockUnpriced，budget.rs:581），
+# 模型对这些 org 直接不可用。键法同下方 `sensenova-u1-fast` / mimo-v2.5 的具名+空键对偶。
+[[price]]
+provider = "sensenova"
+model = "sensenova-6.8-flash-lite"
+currency = "cny"
+as_of = "2026-08-13"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+[[price]]
+provider = ""
+model = "sensenova-6.8-flash-lite"
+currency = "cny"
+as_of = "2026-08-13"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+[[price]]
+provider = "sensenova"
+model = "sensenova-u1-fast"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+# ★空 provider 键★——`sensenova-u1-fast` 是**生图模型**，走 genmedia 旁路而非 TZ chat 链，其账本行的
+# provider 恒为空（见 ingress/genmedia.rs:248 与 metering/budget.rs:240-242「None 按空串查价」）。故上面那条
+# `provider = "sensenova"` 的具名键**它自己根本查不到**——此前能查到，只是因为 providers.dev.toml 里误留了
+# 一条 chat 条目让 `single_provider_for` 返回 `Some("sensenova")`；那条孤儿条目已随本次改动删除。
+# 少了这条空键行，有预算的 org 生图会被预算闸判「无价」fail-closed 拦成 402（BlockUnpriced，
+# genmedia.rs:109-110/242）——零价也是价：`is_priceable` 看的是 `is_some()` 而非数值（cost.rs:197）。
+# 键法对偶 mimo-v2.5 / mimo-v2.5-pro（同样具名键 + 空键并存）。
+[[price]]
+provider = ""
+model = "sensenova-u1-fast"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+# SenseNova U1.5 Lite 是同一公测口径下的生图模型；与 u1-fast 一样，具名键和空 provider 键都要登记，
+# 其中空键供 genmedia 旁路的预算闸查价。0 元必须显式记录，不能让缺价被误判为预算硬阈。
+[[price]]
+provider = "sensenova"
+model = "sensenova-u1.5-lite"
+currency = "cny"
+as_of = "2026-09-03"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+[[price]]
+provider = ""
+model = "sensenova-u1.5-lite"
+currency = "cny"
+as_of = "2026-09-03"
+source_url = "https://www.sensenova.cn/token-plan"
+input = 0.0
+output = 0.0
+cache_read = 0.0
+
+# ───── 私有化部署 qwen（local-qwen 通道;按 Qwen3.6-Plus 公有云刊例口径计价,用户拍板 2026-06-10）─────
+# 百炼 qwen3.6-plus 阶梯价：输入 ≤256K 档 2/12,256K–1M 档 8/48（进 tiers）;隐式缓存命中=输入价 20%（0.4）。
+# 思考/非思考输出同价。私有化实际成本另算,此处按公有云刊例口径供目录展示/成本归因参考。
+[[price]]
+provider = "local-qwen"
+model = "qwen"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://help.aliyun.com/zh/model-studio/model-pricing"
+input = 2.0
+output = 12.0
+cache_read = 0.4
+
+[[price.tiers]]
+kind = "context_gt_256k"
+input = 8.0
+output = 48.0
+
+# ── 暂留缺口（查不到权威 RMB 现价，按约定不臆造，待人工闸补）──
+# doubao / doubao-1-5-thinking-pro：豆包1.5深度思考已被 Seed-1.6/2.0-thinking 取代，火山现行价目未单列该型号刊例价。
+#（已解 2026-06-10：minimax/Minimax-M3 官网刊例已出、sensenova 三模型公测期 0 元——见上方新增段。）
+
+# ───── NVIDIA NIM 转售国产模型（integrate.api.nvidia.com;按原厂国产官网刊例价计,用户拍板 2026-06-20）─────
+# NVIDIA NIM 以带厂商前缀的 alias 托管这些开源国产模型（providers.dev.toml 里单 provider=nvidia，
+# single_provider_for 归因到 "nvidia"）。计费口径：凡有国产同名的，按该模型**原厂国产官网刊例价**计
+#（与走 NVIDIA 美国渠道无关）——故按 (provider=nvidia, 带前缀 model_id) 键入对应国产价，数字复用本表
+# 上方各原厂段（单一真源）。nvidia/nemotron-* 是 NVIDIA 自家模型、无国产同名，不在此列（保持 USD 种子价）。
+[[price]]
+provider = "nvidia"
+model = "deepseek-ai/deepseek-v4-flash"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+# 同款、带日期后缀的当前版本名：NIM 侧无后缀版已于 2026-08-07 EOL（回 410），矩阵的 nvidia provider
+# 2026-08-16 改指 `-0731`。价按 upstream 名键入，故必须补本条——否则该腿改名后**丢价**（无后缀那条
+# 从此无人命中，形同作废）。上一条**不删**：dev 配置/历史账单仍可能引用旧串，留着零成本、删了会让
+# 回溯查价落空。数字与上条同源（DeepSeek 官网刊例价，本表单一真源），-0731 即 deepseek-v4-flash 本体。
+[[price]]
+provider = "nvidia"
+model = "deepseek-ai/deepseek-v4-flash-0731"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+output = 2.0
+cache_read = 0.02
+
+[[price]]
+provider = "nvidia"
+model = "deepseek-ai/deepseek-v4-pro"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/"
+input = 4.5
+output = 13.5
+cache_read = 0.15
+
+[[price.tiers]]
+kind = "peak_0900_1200"
+multiplier = 2.0
+
+[[price.tiers]]
+kind = "peak_1400_1800"
+multiplier = 2.0
+
+[[price]]
+provider = "nvidia"
+model = "moonshotai/kimi-k2.6"
+currency = "cny"
+as_of = "2026-06-04"
+source_url = "https://platform.moonshot.cn"
+input = 6.5
+output = 27.0
+cache_read = 1.1
+
+# MiniMax M3（2026-08-04 补：NIM 侧新接入,原「缺价待人工确认」即此条）。数字复用本表上方 MiniMax 段
+#（provider=minimax-cn/minimax/xyminimax 同价,单一真源）：标准档 ≤512k 走基价、>512k 进 tiers；
+# Priority 加速档(3.15/12.6)不录,按标准档计（保守不超收）；M3 未公布 cache_write,不录。
+[[price]]
+provider = "nvidia"
+model = "minimaxai/minimax-m3"
+currency = "cny"
+as_of = "2026-06-10"
+source_url = "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+input = 2.1
+output = 8.4
+cache_read = 0.42
+
+[[price.tiers]]
+kind = "context_gt_512k"
+input = 4.2
+output = 16.8
+
+# 阶跃 step-3.7-flash：本表原厂段此前只录 step-2-16k，此型号 2026-06-20 联网查 platform.stepfun.com
+# 录入（输入未命中 1.35 / 缓存命中 0.27 / 输出 8.1），待人工闸复核。
+[[price]]
+provider = "nvidia"
+model = "stepfun-ai/step-3.7-flash"
+currency = "cny"
+as_of = "2026-06-20"
+source_url = "https://platform.stepfun.com/docs/zh/guides/pricing/details"
+input = 1.35
+output = 8.1
+cache_read = 0.27
+
+# 阶跃 step-3.7-flash 空键兜底：令 stepfun 原生矩阵代表项 resolve("stepfun","step-3.7-flash") 与任意端点都
+# 命中原厂刊例价（platform.stepfun.com 2026-06-20，与上方 nvidia 转售同价）。
+[[price]]
+provider = ""
+model = "step-3.7-flash"
+currency = "cny"
+as_of = "2026-06-20"
+source_url = "https://platform.stepfun.com/docs/zh/guides/pricing/details"
+input = 1.35
+output = 8.1
+cache_read = 0.27
+
+# 智谱 glm-5.1（== 上方 zhipuai/glm-5.1 国产价，含 32K+ 上下文档）。
+[[price]]
+provider = "nvidia"
+model = "z-ai/glm-5.1"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 6.0
+output = 24.0
+cache_read = 1.3
+
+[[price.tiers]]
+kind = "context_32k_plus"
+input = 8.0
+output = 28.0
+
+# ═════ 中转站（relay，如 nebula）经手的国产新模型 —— 按原厂官网刊例价、空 provider 兜底键 ═════
+# 这些模型经 OpenAI 兼容中转站（provider 名 = 中转站名，如 nebula）单 provider 接入，路由 provider
+# 名 ≠ 厂商 slug，故按具名键查不到价。键入 provider=""（空兜底），配合 resolver `price_for` 的空键
+# 回退（见 resolver::resolve），令「原厂刊例价」对任意端点生效——与计费口径「国产=原厂官网价」一致。
+# model 键须按**网关别名**（providers.dev.toml 的 `[models."<alias>"]`，= 路由后 effective 基名）。
+
+# 智谱 GLM-5.2（1M 上下文）。智谱中文官方定价页 2026-09-11 核对：入 8 / 出 28 / 缓存读 2
+# （缓存 2 元为常规价；页面标「限时免费」是促销态，按常规刊例价录，与 glm-5.1 同口径）。
+[[price]]
+provider = ""
+model = "glm-5.2"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 8.0
+output = 28.0
+cache_read = 2.0
+
+# 智谱 GLM-5.3：官方中文页 ¥8/¥28，缓存命中 ¥2/百万 token。
+[[price]]
+provider = ""
+model = "glm-5.3"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 8.0
+output = 28.0
+cache_read = 2.0
+
+# 智谱 GLM-5.3-Flash：官方中文页 ¥0.8/¥2.8，缓存命中 ¥0.23/百万 token。
+[[price]]
+provider = ""
+model = "glm-5.3-flash"
+currency = "cny"
+as_of = "2026-09-11"
+source_url = "https://docs.bigmodel.cn/cn/guide/start/pricing"
+input = 0.8
+output = 2.8
+cache_read = 0.23
+
+# 火山引擎 豆包 doubao-seed-2.1-pro（网关别名 doubao-seed-2-1-pro-260628）。volcengine.com/docs/82379
+# 2026-06-28 核对：输入长度 [0,256] 单档，入 6 / 出 30 / 缓存命中 1.2（缓存存储 0.017/M/h 为时长计费，
+# 不映射 cache_write 单价，故不录，避免假报）。
+[[price]]
+provider = ""
+model = "doubao-seed-2-1-pro-260628"
+currency = "cny"
+as_of = "2026-06-28"
+source_url = "https://www.volcengine.com/docs/82379/1099320"
+input = 6.0
+output = 30.0
+cache_read = 1.2
+
+# 火山引擎 豆包 doubao-seed-2.1-turbo（网关别名 doubao-seed-2-1-turbo-260628）。同源 2026-06-28：
+# 输入长度 [0,256] 单档，入 3 / 出 15 / 缓存命中 0.6。
+[[price]]
+provider = ""
+model = "doubao-seed-2-1-turbo-260628"
+currency = "cny"
+as_of = "2026-06-28"
+source_url = "https://www.volcengine.com/docs/82379/1099320"
+input = 3.0
+output = 15.0
+cache_read = 0.6
+
+# 阿里 通义千问 Qwen3.7-Max（智能体旗舰，1M 上下文；网关别名 qwen3.7-max，== 快照 qwen3.7-max-2026-05-20）。
+# 阿里云百炼 2026-06-28 用户核录：按**原价（刊例价）** 入 12 / 出 36 / 输入缓存命中 2.4（页面「限时5折」
+# 为促销态不录）。另有显式缓存：创建 15 / 命中 1.2（opt-in cache_control），本表按隐式缓存读 2.4 录、与
+# glm 同口径，避免双 cache 价歧义。
+[[price]]
+provider = ""
+model = "qwen3.7-max"
+currency = "cny"
+as_of = "2026-06-28"
+source_url = "https://help.aliyun.com/zh/model-studio/models"
+input = 12.0
+output = 36.0
+cache_read = 2.4
+
+# 月之暗面 Kimi K2.7 Code（最强 Coding，256K 上下文；网关别名 kimi-k2.7-code）。platform.kimi.com 2026-06-28
+# 用户核录：入(缓存未命中) 6.5 / 出 27 / 缓存命中 1.3。highspeed 为同模型高速版（输出更快、价更高）。
+[[price]]
+provider = ""
+model = "kimi-k2.7-code"
+currency = "cny"
+as_of = "2026-06-28"
+source_url = "https://platform.kimi.com/docs/pricing/chat-k27-code"
+input = 6.5
+output = 27.0
+cache_read = 1.3
+
+[[price]]
+provider = ""
+model = "kimi-k2.7-code-highspeed"
+currency = "cny"
+as_of = "2026-06-28"
+source_url = "https://platform.kimi.com/docs/pricing/chat-k27-code"
+input = 13.0
+output = 54.0
+cache_read = 2.6
+
+# 月之暗面 Kimi K3（2.8T 参数旗舰，1M 上下文；网关别名 kimi-k3，经 opencode 中转路由）。
+# platform.kimi.com 官方价目页 2026-08-07 联网核对：入(缓存未命中) 20 / 缓存命中 2 / 出 100，
+# 表头明写「此处 1M = 1,000,000，价格代表每消耗 1M tokens 的价格」，且**无上下文分档**。
+# 交叉佐证：阿里云百炼「上下文缓存」页独立写明「Kimi（月之暗面部署）：kimi/kimi-k3 为 10%」，
+# 20 × 10% = 2，与 Moonshot 官网缓存命中价逐位吻合（两个独立来源对上）。
+# 键 provider = ""：本模型经 opencode 中转（provider 名 = 中转站名 ≠ 厂商 slug），具名键必 miss
+# → 按空键 + 网关别名键入（K3 中转站规则，与同节 kimi-k2.7-code / qwen3.7-max 同例）。
+# 计价口径①：中转不改定价，一律按原厂官网刊例价。
+[[price]]
+provider = ""
+model = "kimi-k3"
+currency = "cny"
+as_of = "2026-08-07"
+source_url = "https://platform.kimi.com/docs/pricing/chat-k3"
+input = 20.0
+output = 100.0
+cache_read = 2.0
+
+# 阿里 通义千问 Qwen3.8-Max（新一代基座旗舰，1M 上下文；网关别名 qwen3.8-max，经 opencode 中转路由）。
+# help.aliyun.com 百炼价目页（model-pricing）2026-08-07 联网核对（直抓页面原文）：非思考和思考模式、
+# 单档 0<Token≤1M，华北2(北京)/全球 入 12 / 出 36。★该页同屏的「原价 12 元 限时 5 折」是**隔壁
+# qwen3.7-max 的**促销标记，不是 3.8-max 的——3.8-max 这一行无促销标记，12/36 即刊例原价（口径①：
+# 促销价不录，录刊例原价）。★国际区另有 14.988 / 44.965 一档，本表按国内刊例价录（与同节 qwen3.7-max 同口径）。
+#
+# cache_read = 1.5：曾刻意留空——当时「上下文缓存」页把本模型显式排除在「input 单价 20%」通用规则外，
+# 只写「具体价格请参见百炼控制台」，无公开出处、不按网传 1.5 元臆填。2026-08-10 复核：模型信息页
+# （即 source_url）「模型价格·华北2（北京）」表已公开列出「输入（缓存命中）1.5 元/每百万 tokens」
+# ——网传值被官方证实，据此补录（直抓原文核对，同页 12/36 与本条目逐位吻合；1.5/12=12.5%≠20%，
+# 也回证了当年被排除在通用规则外）。页面明写「本文仅展示模型调用原价，不包含限时优惠」＝刊例价（口径①）；
+# 国际区缓存命中 1.874 不录（同上按国内价）。同页另列「显式缓存创建 15 / 显式缓存命中 1」是
+# **显式缓存**这套 opt-in 机制的价，与默认隐式缓存是两回事——cache_read 录隐式缓存命中价 1.5，
+# 显式缓存价不入本表（cache_write 留空：隐式缓存无创建费）。
+[[price]]
+provider = ""
+model = "qwen3.8-max"
+currency = "cny"
+as_of = "2026-08-10"
+source_url = "https://help.aliyun.com/zh/model-studio/qwen3-8-max"
+input = 12.0
+output = 36.0
+cache_read = 1.5
+
+# ───────── dev 活配置新上架模型（2026-09-16 官网核对） ─────────
+#
+# 口径同全表：录**原厂官网刊例价**、不录促销价（口径①）；渠道是转售还是免费**不改价**——同
+# 「商汤公测 0 元仅我方进货成本、非对客户售价」先例（守卫
+# `builtin_deepseek_flash_bills_official_price_across_providers` 钉死 DeepSeek 三家同价）。
+# 键法：**别名键 + 空 provider 兜底键成对**。`cost::effective_pricing` 先查别名再查上游，而
+# `NativePriceTable::price_for_family` 的精确键 miss 后回落空键 `("", model)`——空键同时覆盖
+# served_by 为空与中转站 provider 名两种情况（本批三个别名都走 command 中转，具名键必 miss）。
+# 只收录到**原厂人民币刊例价**的三个；其余新模型（laguna-s-2.1-free / muse-spark-1.3-contributor /
+# ling-3.0-flash-sante:free / dots3-note-prev）原厂只以美元标价或无公开刊例价，**未录**——
+# 录他们要先定「非国产原厂模型的币种口径」（本表全为 CNY，跨币种会被预算闸判不可计价），留待拍板。
+
+# DeepSeek-V4.1-Flash（网关别名 deepseek-flash）。api-docs.deepseek.com/zh-cn/quick_start/pricing
+# 2026-09-16 直抓：空闲时段 输入（未命中）1 元 / 输入（命中）0.02 元 / 输出 4 元；高峰时段为**两倍**
+# （2 / 0.04 / 8），高峰 = 北京时间周一至周五 9:00-12:00、14:00-18:00。
+# ★本条目按**空闲档**录基价，未配峰谷倍率档 ⇒ 高峰期按空闲价计（少收一半）。不配的理由是**全表一致**：
+# 既有 deepseek 各条（含 deepseek-v4-flash / deepseek-v4-pro）同样只有单价、无 peak_* tier；
+# 只给新键加峰谷档会让「同一上游模型的两个名字」计费口径分叉。要补峰谷档应作为**独立一刀**连同
+# `cost_peak_multiplier_applies_to_every_billing_item` 一并覆盖全部 DeepSeek 行。
+# ⚠️ 旧名 deepseek-v4-flash（上方 2026-06-04 条目 ¥1/¥2）**本次未动**：同一页脚注(1)称旧名仍可调用、
+# 由 V4.1-Flash 提供服务并按 Flash 价计费 ⇒ 旧键 output=2 疑已过时（少收一半）。改它须连同守卫
+# `builtin_deepseek_flash_bills_official_price_across_providers`（其断言 output==2.0）一起改，
+# 属既有计费口径的翻面，不在本次数据补录范围内，留待拍板。
+[[price]]
+provider = "deepseek"
+model = "deepseek-flash"
+currency = "cny"
+as_of = "2026-09-16"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+cache_read = 0.02
+output = 4.0
+
+[[price]]
+provider = ""
+model = "deepseek-flash"
+currency = "cny"
+as_of = "2026-09-16"
+source_url = "https://api-docs.deepseek.com/zh-cn/quick_start/pricing"
+input = 1.0
+cache_read = 0.02
+output = 4.0
+
+# 智谱 GLM-5.3-Flash。open.bigmodel.cn/pricing 2026-09-16 直抓：上下文 1M；刊例 输入 0.8 元 /
+# 输出 2.8 元 / 缓存命中 0.23 元（每百万 tokens）。同页另标「限时五折：输入 0.4 / 缓存命中 0.115 /
+# 输出 1.4」——按口径①**不录促销价**（同 claude-sonnet-5 段「促销到期即少收一半」那条纪律）。
+# 具名键 provider = "zhipuai"（与同表 glm-5.1 的智谱键一致；command 中转腿由空键覆盖）。
+[[price]]
+provider = "zhipuai"
+model = "glm-5.3-flash"
+currency = "cny"
+as_of = "2026-09-16"
+source_url = "https://open.bigmodel.cn/pricing"
+input = 0.8
+output = 2.8
+cache_read = 0.23
+
+[[price]]
+provider = ""
+model = "glm-5.3-flash"
+currency = "cny"
+as_of = "2026-09-16"
+source_url = "https://open.bigmodel.cn/pricing"
+input = 0.8
+output = 2.8
+cache_read = 0.23
+
+# 美团 LongCat-2.0（网关别名 `LongCat-2.0:free`，经 command 中转）。官方价目页
+# longcat.chat/platform/docs/zh/pricing/long-cat-2.0 2026-09-16 直抓：输入（未命中缓存）5 元 /
+# 输入（命中缓存）0.10 元 / 输出 20 元；同表「折扣价（限时）」2 / 0.04 / 8 按口径①不录。
+# ★别名带 `:free`（command 的免费档 $0）而本表仍按**原厂刊例价**计——渠道免费 = 我方进货成本，
+# 不是对客户售价（同上「商汤公测 0 元」先例）。若运营上确实要按 $0 对客计价，改这两条即可，
+# 但那是**定价策略**决定，不是数据缺口，故不擅自按 0 录。
+# 表内尚无 longcat / meituan 段 ⇒ 只录空键兜底（别名键 + 上游键成对）。
+[[price]]
+provider = ""
+model = "LongCat-2.0:free"
+currency = "cny"
+as_of = "2026-09-16"
+source_url = "https://longcat.chat/platform/docs/zh/pricing/long-cat-2.0"
+input = 5.0
+cache_read = 0.10
+output = 20.0
+
+[[price]]
+provider = ""
+model = "meituan/LongCat-2.0:free"
+currency = "cny"
+as_of = "2026-09-16"
+source_url = "https://longcat.chat/platform/docs/zh/pricing/long-cat-2.0"
+input = 5.0
+cache_read = 0.10
+output = 20.0
+
+# ── 以下三条经 command 中转、**原厂无人民币刊例价**（前两条是中转免费档、第三条原厂只按美元定价）──
+# 本表是 CNY 口径，按本仓既有先例记 0：运行期 overlay 的 dots3-note-prev（「官方与控制台均未公示
+# 刊例价，按用户口径网关侧记 0」）与 sensenova token 计划两模型同款——0 是**运维计价口径**，不是厂商刊例价。
+# 记 0 的实际作用：带预算的 org 不再被预算闸 fail-closed 拦成 402（`is_priceable` 看 is_some 而非数值）。
+# ⚠️ 0 元 = **对客不收费**，这些模型在成本报表里恒计 ¥0。第三条（muse-spark）中转方实际按
+#    $0.10/$0.20 向我们计费，若要对客收费，把该条 currency 改成 "usd"、input/output 填 0.10/0.20——
+#    但本部署预算币种是 CNY（state/bootstrap.rs 硬编码），跨币种会被 model_priceable 判不可计价 ⇒
+#    CNY org 反而完全调不动。两边只能选一个，故此处按「可用优先」记 0，收费口径待拍板。
+
+# Poolside Laguna S 2.1 **免费档**（commandcode：free while the deal runs；付费端另有 SKU）。
+[[price]]
+provider = ""
+model = "laguna-s-2.1-free"
+currency = "cny"
+as_of = "2026-09-17"
+source_url = "https://commandcode.ai/models/laguna-s-2-1-free"
+input = 0.0
+output = 0.0
+
+# InclusionAI Ling 3.0 Flash Sante **免费档**（commandcode：free，每日 100 次上限）。
+[[price]]
+provider = ""
+model = "ling-3.0-flash-sante:free"
+currency = "cny"
+as_of = "2026-09-17"
+source_url = "https://commandcode.ai/docs/resources/pricing-limits"
+input = 0.0
+output = 0.0
+
+# Meta Muse Spark 1.3 Contributor 档（服务的 commandcode 标 $0.10/$0.20 每 1M；见上方 ⚠️ 币种说明）。
+[[price]]
+provider = ""
+model = "muse-spark-1.3-contributor"
+currency = "cny"
+as_of = "2026-09-17"
+source_url = "https://commandcode.ai/models/muse-spark-1-3-contributor"
+input = 0.0
+output = 0.0

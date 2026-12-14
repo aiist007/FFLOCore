@@ -1,0 +1,119 @@
+[package]
+name = "fflocore-gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "fflocore-gateway"
+path = "src/main.rs"
+
+[dependencies]
+fflocore-types = { workspace = true }
+fflocore-config = { workspace = true }
+fflocore-net = { workspace = true } # 客户端 image_url 预取的 SSRF 守卫
+fflocore-ir = { workspace = true }
+fflocore-kernel = { workspace = true }
+# D3b Admin 向导 POST /admin/providers：收一个 base_url → 探测 + 种子 + 启发式出草稿。
+fflocore-discovery = { workspace = true } # DiscoveryClient.discover + MatrixCompiler
+fflocore-providers = { workspace = true } # render_owned：草稿运行期 entry → TZ TOML 片段
+# P2a.2 租户鉴权：VirtualKey → hash → 解析租户上下文（行级隔离存取 + key_hash 约定的单一真源）。
+fflocore-tenancy = { workspace = true }
+# P2b.1 成本计量：响应后异步落四维账本（kernel-free；查价 discovery + 经 OrgScope 落库，写失败仅 warn）。
+fflocore-metering = { workspace = true }
+# P2b.5 审计：admin 动作同步落 append-only 审计（kernel-free；经 OrgScope/全局，写失败让动作失败）。
+fflocore-audit = { workspace = true }
+# P2b.3 限流：bootstrap 据 FFLOCORE_REDIS_URL 建 redis Client + ConnectionManager，装进 RedisRateLimiter。
+redis = { workspace = true }
+# P2b.4 凭证后端：AppState.secrets = Arc<dyn SecretBackend>（FileBackend/VaultBackend + CachingBackend）。
+fflocore-secrets = { workspace = true }
+# P3b.1 内容留存：响应后异步把推理元数据落 ClickHouse（kernel-free 旁路 sink，写失败仅 warn）。
+fflocore-retention = { workspace = true }
+# P3④ Guardrail/PII：入口 pre/post 内容安全闸（kernel-free 进程内链，config fail-fast / 运行期 fail-open）。
+fflocore-guardrail = { workspace = true }
+# P3③ L3 智能路由：KernelRequest 构造前一次性路由决策（kernel-free，永不致请求失败 / 失败回落入口 model）。
+fflocore-routing = { workspace = true }
+# ADR 0017 切片1b 生成子系统：图像同步生成上游接入（kernel-free 旁路 TZ；端点接线 + 产物中继复用留存 S3）。
+fflocore-genmedia = { workspace = true }
+# P3a 可观测：/metrics recorder 句柄（install_prometheus）+ 业务点 facade 埋点（counter/histogram/gauge）。
+fflocore-observability = { workspace = true }
+metrics = { workspace = true }
+metrics-exporter-prometheus = { workspace = true }
+# P3a.2 W3C traceparent 传播：从入站 header 提取 otel 父上下文 + 挂到请求 span（续上游 trace）。
+opentelemetry = { workspace = true }
+tracing-opentelemetry = { workspace = true }
+
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+axum = { workspace = true }
+tower-http = { workspace = true }
+# P3 vkey 签发：从 OS CSPRNG 取随机字节生成虚拟 Key 明文（只回一次,落库仅存 hash）。lockfile 已有(传递),无新 vendored crate。
+getrandom = "0.2"
+# P3 预算设值：解析 admin 传入的货币串(amount/阈值) → Decimal(精确货币,禁 float)。workspace 成员,无新 vendored crate。
+rust_decimal = { workspace = true }
+# 模型库 overlay 乐观并发版本指纹：SHA-256(内容) 前 8 字节 hex（GET 返回 version，PUT 回带，期间被改则 409）。已在树。
+sha2 = { workspace = true }
+# 内核热重载（D 线精化）：AppState 持 ArcSwap<KernelSlot>，POST /admin/reload 免重启原子换内核句柄。
+arc-swap = { workspace = true }
+# GET /admin/live-models：parse 活配置（FFLOCORE_TZ_CONFIG）的 [models.*] 列已接入可路由模型。workspace 成员（config crate 已用），无新 vendored crate。
+toml = { workspace = true }
+# 企业 P1（契约 D5）：org profile 的 audit.endpoint 形状校验（绝对 https / 无 userinfo / 无 query / 无 fragment），与客户端 URL 语义对齐。workspace 已有。
+url = { workspace = true }
+# DELETE /admin/providers/{alias}：从活配置移除某模型时用 toml_edit **保留注释/格式**做外科式删除（toml 序列化会丢注释）。lockfile 已有（toml 传递依赖），无新 vendored crate。
+toml_edit = "0.22"
+# 流式：IR chunk 流 → SSE Event 流（StreamExt::map / stream::once 追加 [DONE]）。
+futures = { workspace = true }
+# 局域网 HTTPS 域名一键同步：POST /admin/network/cloudflare-dns-sync 调 Cloudflare API 写 DNS A 记录。
+# 已在依赖图（D 线端点探测同款 reqwest 0.13，rustls，零新增编译）。
+reqwest = { workspace = true }
+base64 = { workspace = true }
+# 同上功能：GET /admin/network/local-ips 列本机非回环网卡 IPv4（std 无跨平台网卡枚举 API，需要这个小 crate）。
+if-addrs = "0.15"
+
+# SSE 帧序列化的 `Serialize` trait 约束（协议块 wire 类型）。
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+# 热重载错误分级（ReloadError：未配置 / 重建失败），与 kernel 的 KernelError 同款 derive。
+thiserror = { workspace = true }
+# 鉴权热路径 TTL 缓存（P2a.2）：VirtualKey 解析的进程内缓存，避免 per-request 查库（risk High「鉴权热路径延迟」）。
+moka = { workspace = true }
+# TenantResolver trait 的 dyn-async（**生产路径** auth.rs，非仅测试）→ 从 dev-dep 提升为正式依赖。
+async-trait = { workspace = true }
+chrono = { workspace = true } # P3b.1：留存记录 ts 时间戳（InferenceRecord.ts = chrono::Utc::now()）
+
+[features]
+# P0-0 slice2 激活测试中层：开此 feature 时触库端到端验收（tenant_auth / budget_enforcement）**不再**
+# `#[ignore]`——CI 集成 job 用 `cargo test -p fflocore-gateway --features test-containers` 让 testcontainers
+# 起临时 PG 真跑。默认关：`cargo test` 仍 ignore、无需 Docker（即使 shell 导出了 DATABASE_URL 也不误触库）。
+test-containers = []
+
+[dev-dependencies]
+# 入口端到端测试：`tower::ServiceExt::oneshot` 打路由 + `async-trait` impl mock 内核 / 解析器（隔离 TZ / PG）。
+tower = { version = "0.5", features = ["util"] }
+# 企业 P1（plan D7）402 文案测试：逐字复刻桌面 isQuotaExceededError 五正则验证措辞命中面。
+# 仅测试依赖（正则本体在生产面只存在于 guardrail），不进发布二进制。
+regex = { workspace = true }
+# P0-0 slice2：tenant_auth / budget_enforcement 触库验收起临时 PG（feature `test-containers` 解 ignore）。
+fflocore-testsupport = { workspace = true }
+# R7/F16 idle 超时测试：`#[tokio::test(start_paused = true)]` 虚拟时钟（秒级 stall 场景零真实等待）。
+# 仅 tokio 自带 feature，无新传递 crate。
+tokio = { workspace = true, features = ["test-util"] }
+# P3a.2 traceparent 提取单测：构造 TraceContextPropagator 验证入站 traceparent → trace_id。
+opentelemetry_sdk = { workspace = true }
+# P1.7 端到端一致性闸（tests/e2e_conformance.rs）：经 client crate 的 e2e_tests 解锁内置 dummy provider，
+# 离线打「四协议入口 × 真实嵌入内核」。tech-doc §2.2d/§7.2：dummy 最干净入口是 client crate 的 e2e_tests，
+# **仅测试依赖、不污染发布二进制**——边界纪律「只有 kernel 直依赖 tensorzero」约束的是生产依赖图，
+# 测试装置不在其列（与 fflocore-kernel 的 dev-dep 同构）。
+tensorzero = { workspace = true, features = ["e2e_tests"] }
+# D3b Admin 向导回归：mock 上游 HTTP server，把「base_url → 探测草稿」冻成离线测（不打真实上游）。
+wiremock = { workspace = true }
+# P2b.2 预算触库验收（tests/budget_enforcement.rs）：dec!() 字面量构造 Decimal 预算/已用。
+# rust_decimal 本体已在 [dependencies]（P3 预算设值解析,测试自动可见）;此处仅需 dec! 宏。
+rust_decimal_macros = "1"
+# 启动期迁移触库验收（tests/boot_migrate.rs）：建/删 nonce schema + to_regclass 验表（raw SQL，
+# TenantStore 仅暴露类型化方法）。workspace sqlx 已编译（tenancy 用），dev-dep 复用零新编译。
+sqlx = { workspace = true }

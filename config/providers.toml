@@ -1,0 +1,569 @@
+# FFLOCore P1.6 provider 矩阵 —— 由 `fflocore-providers` 生成，请勿手改。
+# 重新生成: cargo run -p fflocore-providers --example emit_config > config/providers.toml
+# 用法: 设 FFLOCORE_TZ_CONFIG=config/providers.toml 启动网关；按需在 env 注入下列 *_API_KEY。
+# 缺失某厂商 key 不影响启动（verify_credentials=false），仅调用该模型时失败。
+
+# ───── 海外原生（复用 TensorZero 原生 provider） ─────
+
+[models."gpt-4o"]
+routing = ["openai"]
+
+[models."gpt-4o".providers.openai]
+type = "openai"
+model_name = "gpt-4o"
+api_key_location = { default = "dynamic::openai_api_key", fallback = "env::OPENAI_API_KEY" }
+
+[models."claude-sonnet-5"]
+routing = ["anthropic"]
+
+[models."claude-sonnet-5".providers.anthropic]
+type = "anthropic"
+model_name = "claude-sonnet-5"
+api_key_location = { default = "dynamic::anthropic_api_key", fallback = "env::ANTHROPIC_API_KEY" }
+
+[models."gemini-2.5-pro"]
+routing = ["google"]
+
+[models."gemini-2.5-pro".providers.google]
+type = "google_ai_studio_gemini"
+model_name = "gemini-2.5-pro"
+api_key_location = { default = "dynamic::google_api_key", fallback = "env::GOOGLE_AI_STUDIO_API_KEY" }
+
+# TZ 原生唯一覆盖的国产厂商（开箱）
+[models."deepseek-chat"]
+routing = ["deepseek"]
+
+[models."deepseek-chat".providers.deepseek]
+type = "deepseek"
+model_name = "deepseek-chat"
+api_key_location = { default = "dynamic::deepseek_api_key", fallback = "env::DEEPSEEK_API_KEY" }
+
+# DeepSeek V4.1-Flash（官方新模型名；1M 上下文 / 384K 输出）
+[models."deepseek-flash"]
+routing = ["deepseek"]
+
+[models."deepseek-flash".providers.deepseek]
+type = "deepseek"
+model_name = "deepseek-flash"
+api_key_location = { default = "dynamic::deepseek_api_key", fallback = "env::DEEPSEEK_API_KEY" }
+
+# Mistral（TZ 原生）
+[models."mistral-large"]
+routing = ["mistral"]
+
+[models."mistral-large".providers.mistral]
+type = "mistral"
+model_name = "mistral-large-latest"
+api_key_location = { default = "dynamic::mistral_api_key", fallback = "env::MISTRAL_API_KEY" }
+
+# Groq LPU 极速推理（TZ 原生）
+[models."groq-llama-3.3-70b"]
+routing = ["groq"]
+
+[models."groq-llama-3.3-70b".providers.groq]
+type = "groq"
+model_name = "llama-3.3-70b-versatile"
+api_key_location = { default = "dynamic::groq_api_key", fallback = "env::GROQ_API_KEY" }
+
+# xAI Grok（TZ 原生；model_name 按账号实际微调）
+[models."grok-4"]
+routing = ["xai"]
+
+[models."grok-4".providers.xai]
+type = "xai"
+model_name = "grok-4"
+api_key_location = { default = "dynamic::xai_api_key", fallback = "env::XAI_API_KEY" }
+
+# Fireworks AI（TZ 原生）
+[models."fireworks-gpt-oss-120b"]
+routing = ["fireworks"]
+
+[models."fireworks-gpt-oss-120b".providers.fireworks]
+type = "fireworks"
+model_name = "accounts/fireworks/models/gpt-oss-120b"
+api_key_location = { default = "dynamic::fireworks_api_key", fallback = "env::FIREWORKS_API_KEY" }
+
+# Together AI（TZ 原生）
+[models."together-deepseek-v3"]
+routing = ["together"]
+
+[models."together-deepseek-v3".providers.together]
+type = "together"
+model_name = "deepseek-ai/DeepSeek-V3"
+api_key_location = { default = "dynamic::together_api_key", fallback = "env::TOGETHER_API_KEY" }
+
+# OpenRouter 聚合路由（TZ 原生）
+[models."openrouter-deepseek-chat"]
+routing = ["openrouter"]
+
+[models."openrouter-deepseek-chat".providers.openrouter]
+type = "openrouter"
+model_name = "deepseek/deepseek-chat"
+api_key_location = { default = "dynamic::openrouter_api_key", fallback = "env::OPENROUTER_API_KEY" }
+
+# ───── OpenAI 兼容 shim（type=openai + 自定义 api_base） ─────
+
+# 通义/阿里 DashScope 兼容端点；PRD §5.3 点名优先升级原生（高频）
+[models."qwen-max"]
+routing = ["qwen"]
+
+[models."qwen-max".providers.qwen]
+type = "openai"
+model_name = "qwen-max"
+api_base = "https://dashscope.aliyuncs.com/compatible-mode/v1/"
+api_key_location = { default = "dynamic::qwen_api_key", fallback = "env::DASHSCOPE_API_KEY" }
+
+# 智谱 GLM 国内站（open.bigmodel.cn；同公司国际站见 zai）
+[models."glm-4.6"]
+routing = ["zhipu"]
+
+[models."glm-4.6".providers.zhipu]
+type = "openai"
+model_name = "glm-4.6"
+api_base = "https://open.bigmodel.cn/api/paas/v4/"
+api_key_location = { default = "dynamic::zhipu_api_key", fallback = "env::ZHIPUAI_API_KEY" }
+
+# 智谱 GLM-5.2 新旗舰（1M 上下文；open.bigmodel.cn 国内站，同公司国际站见 zai）
+[models."glm-5.2"]
+routing = ["zhipu"]
+
+[models."glm-5.2".providers.zhipu]
+type = "openai"
+model_name = "glm-5.2"
+api_base = "https://open.bigmodel.cn/api/paas/v4/"
+api_key_location = { default = "dynamic::zhipu_api_key", fallback = "env::ZHIPUAI_API_KEY" }
+
+# Kimi/Moonshot 兼容端点（pilot）
+[models."moonshot-v1-8k"]
+routing = ["moonshot"]
+
+[models."moonshot-v1-8k".providers.moonshot]
+type = "openai"
+model_name = "moonshot-v1-8k"
+api_base = "https://api.moonshot.cn/v1/"
+api_key_location = { default = "dynamic::moonshot_api_key", fallback = "env::MOONSHOT_API_KEY" }
+
+# 月之暗面 Kimi K2.7 Code 最强 Coding（256K 上下文，仅思考模式）
+[models."kimi-k2.7-code"]
+routing = ["moonshot"]
+
+[models."kimi-k2.7-code".providers.moonshot]
+type = "openai"
+model_name = "kimi-k2.7-code"
+api_base = "https://api.moonshot.cn/v1/"
+api_key_location = { default = "dynamic::moonshot_api_key", fallback = "env::MOONSHOT_API_KEY" }
+
+# 豆包 Seed 2.0 Pro（火山方舟 Ark API）
+[models."doubao-seed-2.0-pro"]
+routing = ["doubao"]
+
+[models."doubao-seed-2.0-pro".providers.doubao]
+type = "openai"
+model_name = "doubao-seed-2-0-pro-260215"
+api_base = "https://ark.cn-beijing.volces.com/api/v3/"
+api_key_location = { default = "dynamic::doubao_api_key", fallback = "env::ARK_API_KEY" }
+
+# 豆包 Seed 1.6 Thinking 深度推理（火山方舟 Ark API）
+[models."doubao-seed-1.6-thinking"]
+routing = ["doubao"]
+
+[models."doubao-seed-1.6-thinking".providers.doubao]
+type = "openai"
+model_name = "doubao-seed-1.6-thinking"
+api_base = "https://ark.cn-beijing.volces.com/api/v3/"
+api_key_location = { default = "dynamic::doubao_api_key", fallback = "env::ARK_API_KEY" }
+
+# 豆包 Seed 2.1 Pro（256K 上下文；火山方舟 Ark API）
+[models."doubao-seed-2.1-pro"]
+routing = ["doubao"]
+
+[models."doubao-seed-2.1-pro".providers.doubao]
+type = "openai"
+model_name = "doubao-seed-2-1-pro-260628"
+api_base = "https://ark.cn-beijing.volces.com/api/v3/"
+api_key_location = { default = "dynamic::doubao_api_key", fallback = "env::ARK_API_KEY" }
+
+# 豆包 Seed 2.1 Turbo（256K 上下文，高速档；火山方舟 Ark API）
+[models."doubao-seed-2.1-turbo"]
+routing = ["doubao"]
+
+[models."doubao-seed-2.1-turbo".providers.doubao]
+type = "openai"
+model_name = "doubao-seed-2-1-turbo-260628"
+api_base = "https://ark.cn-beijing.volces.com/api/v3/"
+api_key_location = { default = "dynamic::doubao_api_key", fallback = "env::ARK_API_KEY" }
+
+# 文心/百度千帆 v2 兼容端点（/v2/chat/completions）；官方文档核实 v2 为单 Bearer API Key 鉴权（非旧版 AK/SK 双密钥），shim 路径正确——待 live 验证账号/模型名可用性
+[models."ernie-4.0-8k"]
+routing = ["ernie"]
+
+[models."ernie-4.0-8k".providers.ernie]
+type = "openai"
+model_name = "ernie-4.0-8k"
+api_base = "https://qianfan.baidubce.com/v2/"
+api_key_location = { default = "dynamic::ernie_api_key", fallback = "env::QIANFAN_API_KEY" }
+
+# 小米 MiMo coding plan（SGP 区 token 端点）
+[models."mimo-v2.5-pro"]
+routing = ["mimo"]
+
+[models."mimo-v2.5-pro".providers.mimo]
+type = "openai"
+model_name = "mimo-v2.5-pro"
+api_base = "https://token-plan-sgp.xiaomimimo.com/v1/"
+api_key_location = { default = "dynamic::mimo_api_key", fallback = "env::MIMO_API_KEY" }
+
+[models."deepseek-v4-flash"]
+routing = ["sensenova", "nvidia"]
+
+# 商汤 token 计划端点（deepseek-v4-flash 回退链主 provider；20s 未响应即自动回退 nvidia）
+[models."deepseek-v4-flash".providers.sensenova]
+type = "openai"
+model_name = "deepseek-v4-flash"
+api_base = "https://token.sensenova.cn/v1/"
+api_key_location = { default = "dynamic::sensenova_api_key", fallback = "env::SENSENOVA_API_KEY" }
+timeouts.non_streaming.total_ms = 20000
+timeouts.streaming.ttft_ms = 20000
+
+# 英伟达 NIM 官方端点（deepseek-ai/deepseek-v4-flash-0731；无后缀版 2026-08-07 EOL 回 410）；deepseek-v4-flash 末位回退 provider（免费档延迟偏高，靠网关外层超时兜底）
+[models."deepseek-v4-flash".providers.nvidia]
+type = "openai"
+model_name = "deepseek-ai/deepseek-v4-flash-0731"
+api_base = "https://integrate.api.nvidia.com/v1/"
+api_key_location = { default = "dynamic::nvidia_api_key", fallback = "env::NVIDIA_API_KEY" }
+
+# Novita AI（models.dev shim）
+[models."novita-deepseek-v3"]
+routing = ["novita"]
+
+[models."novita-deepseek-v3".providers.novita]
+type = "openai"
+model_name = "deepseek/deepseek-v3-0324"
+api_base = "https://api.novita.ai/openai/"
+api_key_location = { default = "dynamic::novita_api_key", fallback = "env::NOVITA_API_KEY" }
+
+# Baseten（models.dev shim）
+[models."baseten-deepseek-v3.1"]
+routing = ["baseten"]
+
+[models."baseten-deepseek-v3.1".providers.baseten]
+type = "openai"
+model_name = "deepseek-ai/DeepSeek-V3.1"
+api_base = "https://inference.baseten.co/v1/"
+api_key_location = { default = "dynamic::baseten_api_key", fallback = "env::BASETEN_API_KEY" }
+
+# Nebius Token Factory（models.dev shim）
+[models."nebius-qwen3-235b"]
+routing = ["nebius"]
+
+[models."nebius-qwen3-235b".providers.nebius]
+type = "openai"
+model_name = "Qwen/Qwen3-235B-A22B-Instruct-2507"
+api_base = "https://api.tokenfactory.nebius.com/v1/"
+api_key_location = { default = "dynamic::nebius_api_key", fallback = "env::NEBIUS_API_KEY" }
+
+# HuggingFace Router（models.dev shim；凭证 HF_TOKEN）
+[models."hf-qwen3-coder-480b"]
+routing = ["huggingface"]
+
+[models."hf-qwen3-coder-480b".providers.huggingface]
+type = "openai"
+model_name = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+api_base = "https://router.huggingface.co/v1/"
+api_key_location = { default = "dynamic::huggingface_api_key", fallback = "env::HF_TOKEN" }
+
+# 硅基流动 SiliconFlow 国际（models.dev shim）
+[models."siliconflow-qwen2.5-72b"]
+routing = ["siliconflow"]
+
+[models."siliconflow-qwen2.5-72b".providers.siliconflow]
+type = "openai"
+model_name = "Qwen/Qwen2.5-72B-Instruct"
+api_base = "https://api.siliconflow.com/v1/"
+api_key_location = { default = "dynamic::siliconflow_api_key", fallback = "env::SILICONFLOW_API_KEY" }
+
+# 魔搭 ModelScope（models.dev shim）
+[models."modelscope-qwen3-235b"]
+routing = ["modelscope"]
+
+[models."modelscope-qwen3-235b".providers.modelscope]
+type = "openai"
+model_name = "Qwen/Qwen3-235B-A22B-Instruct-2507"
+api_base = "https://api-inference.modelscope.cn/v1/"
+api_key_location = { default = "dynamic::modelscope_api_key", fallback = "env::MODELSCOPE_API_KEY" }
+
+# 阶跃星辰 StepFun（models.dev shim）
+[models."step-2-16k"]
+routing = ["stepfun"]
+
+[models."step-2-16k".providers.stepfun]
+type = "openai"
+model_name = "step-2-16k"
+api_base = "https://api.stepfun.com/v1/"
+api_key_location = { default = "dynamic::stepfun_api_key", fallback = "env::STEPFUN_API_KEY" }
+
+# 阶跃星辰 Step 3.7 Flash（256K 上下文，多模态 Agent；2026-05 发布）
+[models."step-3.7-flash"]
+routing = ["stepfun"]
+
+[models."step-3.7-flash".providers.stepfun]
+type = "openai"
+model_name = "step-3.7-flash"
+api_base = "https://api.stepfun.com/v1/"
+api_key_location = { default = "dynamic::stepfun_api_key", fallback = "env::STEPFUN_API_KEY" }
+
+# Scaleway（models.dev shim）
+[models."scaleway-llama-3.3-70b"]
+routing = ["scaleway"]
+
+[models."scaleway-llama-3.3-70b".providers.scaleway]
+type = "openai"
+model_name = "llama-3.3-70b-instruct"
+api_base = "https://api.scaleway.ai/v1/"
+api_key_location = { default = "dynamic::scaleway_api_key", fallback = "env::SCALEWAY_API_KEY" }
+
+# OVHcloud AI Endpoints（models.dev shim）
+[models."ovhcloud-gpt-oss-120b"]
+routing = ["ovhcloud"]
+
+[models."ovhcloud-gpt-oss-120b".providers.ovhcloud]
+type = "openai"
+model_name = "gpt-oss-120b"
+api_base = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/"
+api_key_location = { default = "dynamic::ovhcloud_api_key", fallback = "env::OVHCLOUD_API_KEY" }
+
+# GitHub Models（models.dev shim；凭证 GITHUB_TOKEN）
+[models."github-gpt-4o"]
+routing = ["githubmodels"]
+
+[models."github-gpt-4o".providers.githubmodels]
+type = "openai"
+model_name = "openai/gpt-4o"
+api_base = "https://models.github.ai/inference/"
+api_key_location = { default = "dynamic::githubmodels_api_key", fallback = "env::GITHUB_TOKEN" }
+
+# Meta Llama API 官方兼容端点（models.dev shim）
+[models."meta-llama-3.3-70b"]
+routing = ["llamaapi"]
+
+[models."meta-llama-3.3-70b".providers.llamaapi]
+type = "openai"
+model_name = "llama-3.3-70b-instruct"
+api_base = "https://api.llama.com/compat/v1/"
+api_key_location = { default = "dynamic::llamaapi_api_key", fallback = "env::LLAMA_API_KEY" }
+
+# Upstage Solar（models.dev shim）
+[models."solar-pro2"]
+routing = ["upstage"]
+
+[models."solar-pro2".providers.upstage]
+type = "openai"
+model_name = "solar-pro2"
+api_base = "https://api.upstage.ai/v1/solar/"
+api_key_location = { default = "dynamic::upstage_api_key", fallback = "env::UPSTAGE_API_KEY" }
+
+# DigitalOcean GenAI（models.dev shim；凭证 DIGITALOCEAN_ACCESS_TOKEN）
+[models."do-qwen3-32b"]
+routing = ["digitalocean"]
+
+[models."do-qwen3-32b".providers.digitalocean]
+type = "openai"
+model_name = "alibaba-qwen3-32b"
+api_base = "https://inference.do-ai.run/v1/"
+api_key_location = { default = "dynamic::digitalocean_api_key", fallback = "env::DIGITALOCEAN_ACCESS_TOKEN" }
+
+# Vultr Serverless Inference（models.dev shim）
+[models."vultr-minimax-m2.7"]
+routing = ["vultr"]
+
+[models."vultr-minimax-m2.7".providers.vultr]
+type = "openai"
+model_name = "MiniMaxAI/MiniMax-M2.7"
+api_base = "https://api.vultrinference.com/v1/"
+api_key_location = { default = "dynamic::vultr_api_key", fallback = "env::VULTR_API_KEY" }
+
+# Sarvam AI 印度多语（models.dev shim）
+[models."sarvam-105b"]
+routing = ["sarvam"]
+
+[models."sarvam-105b".providers.sarvam]
+type = "openai"
+model_name = "sarvam-105b"
+api_base = "https://api.sarvam.ai/v1/"
+api_key_location = { default = "dynamic::sarvam_api_key", fallback = "env::SARVAM_API_KEY" }
+
+# Inception Mercury 扩散 LLM（models.dev shim）
+[models."mercury-2"]
+routing = ["inception"]
+
+[models."mercury-2".providers.inception]
+type = "openai"
+model_name = "mercury-2"
+api_base = "https://api.inceptionlabs.ai/v1/"
+api_key_location = { default = "dynamic::inception_api_key", fallback = "env::INCEPTION_API_KEY" }
+
+# 七牛云 AI 推理（models.dev shim）
+[models."qiniu-minimax-m1"]
+routing = ["qiniu"]
+
+[models."qiniu-minimax-m1".providers.qiniu]
+type = "openai"
+model_name = "MiniMax-M1"
+api_base = "https://api.qnaigc.com/v1/"
+api_key_location = { default = "dynamic::qiniu_api_key", fallback = "env::QINIU_API_KEY" }
+
+# iFlow 心流（models.dev shim）
+[models."iflow-deepseek-v3.2"]
+routing = ["iflow"]
+
+[models."iflow-deepseek-v3.2".providers.iflow]
+type = "openai"
+model_name = "deepseek-v3.2"
+api_base = "https://apis.iflow.cn/v1/"
+api_key_location = { default = "dynamic::iflow_api_key", fallback = "env::IFLOW_API_KEY" }
+
+# 腾讯混元 TokenHub（models.dev shim）
+[models."hunyuan-hy3-preview"]
+routing = ["hunyuan"]
+
+[models."hunyuan-hy3-preview".providers.hunyuan]
+type = "openai"
+model_name = "hy3-preview"
+api_base = "https://tokenhub.tencentmaas.com/v1/"
+api_key_location = { default = "dynamic::hunyuan_api_key", fallback = "env::TENCENT_TOKENHUB_API_KEY" }
+
+# 智谱 z.ai 国际站（models.dev shim；env 复用 ZHIPU_API_KEY，与国内 zhipu 端点区分）
+[models."zai-glm-4.6"]
+routing = ["zai"]
+
+[models."zai-glm-4.6".providers.zai]
+type = "openai"
+model_name = "glm-4.6"
+api_base = "https://api.z.ai/api/paas/v4/"
+api_key_location = { default = "dynamic::zai_api_key", fallback = "env::ZHIPU_API_KEY" }
+
+# 智谱 z.ai 国际站 GLM-5.2 新旗舰（1M 上下文；env 复用 ZHIPU_API_KEY，与国内 zhipu 端点区分）
+[models."zai-glm-5.2"]
+routing = ["zai"]
+
+[models."zai-glm-5.2".providers.zai]
+type = "openai"
+model_name = "glm-5.2"
+api_base = "https://api.z.ai/api/paas/v4/"
+api_key_location = { default = "dynamic::zai_api_key", fallback = "env::ZHIPU_API_KEY" }
+
+# FriendliAI Serverless（models.dev shim；凭证 FRIENDLI_TOKEN）
+[models."friendli-llama-3.3-70b"]
+routing = ["friendli"]
+
+[models."friendli-llama-3.3-70b".providers.friendli]
+type = "openai"
+model_name = "meta-llama/Llama-3.3-70B-Instruct"
+api_base = "https://api.friendli.ai/serverless/v1/"
+api_key_location = { default = "dynamic::friendli_api_key", fallback = "env::FRIENDLI_TOKEN" }
+
+# GMI Cloud（models.dev shim）
+[models."gmi-deepseek-v4-pro"]
+routing = ["gmicloud"]
+
+[models."gmi-deepseek-v4-pro".providers.gmicloud]
+type = "openai"
+model_name = "deepseek-ai/DeepSeek-V4-Pro"
+api_base = "https://api.gmi-serving.com/v1/"
+api_key_location = { default = "dynamic::gmicloud_api_key", fallback = "env::GMICLOUD_API_KEY" }
+
+# Chutes（models.dev shim）
+[models."chutes-qwen2.5-72b"]
+routing = ["chutes"]
+
+[models."chutes-qwen2.5-72b".providers.chutes]
+type = "openai"
+model_name = "Qwen/Qwen2.5-72B-Instruct"
+api_base = "https://llm.chutes.ai/v1/"
+api_key_location = { default = "dynamic::chutes_api_key", fallback = "env::CHUTES_API_KEY" }
+
+# io.net Intelligence（models.dev shim；凭证 IOINTELLIGENCE_API_KEY）
+[models."ionet-qwen3-next-80b"]
+routing = ["ionet"]
+
+[models."ionet-qwen3-next-80b".providers.ionet]
+type = "openai"
+model_name = "Qwen/Qwen3-Next-80B-A3B-Instruct"
+api_base = "https://api.intelligence.io.solutions/api/v1/"
+api_key_location = { default = "dynamic::ionet_api_key", fallback = "env::IOINTELLIGENCE_API_KEY" }
+
+# Weights & Biases Inference（models.dev shim）
+[models."wandb-qwen3-235b"]
+routing = ["wandb"]
+
+[models."wandb-qwen3-235b".providers.wandb]
+type = "openai"
+model_name = "Qwen/Qwen3-235B-A22B-Instruct-2507"
+api_base = "https://api.inference.wandb.ai/v1/"
+api_key_location = { default = "dynamic::wandb_api_key", fallback = "env::WANDB_API_KEY" }
+
+# Cohere 官方 OpenAI 兼容端点（/compatibility/v1）
+[models."cohere-command-r-plus"]
+routing = ["cohere"]
+
+[models."cohere-command-r-plus".providers.cohere]
+type = "openai"
+model_name = "command-r-plus"
+api_base = "https://api.cohere.ai/compatibility/v1/"
+api_key_location = { default = "dynamic::cohere_api_key", fallback = "env::COHERE_API_KEY" }
+
+# Perplexity Sonar 官方 OpenAI 兼容端点（响应含联网检索引用）
+[models."perplexity-sonar-pro"]
+routing = ["perplexity"]
+
+[models."perplexity-sonar-pro".providers.perplexity]
+type = "openai"
+model_name = "sonar-pro"
+api_base = "https://api.perplexity.ai/"
+api_key_location = { default = "dynamic::perplexity_api_key", fallback = "env::PERPLEXITY_API_KEY" }
+
+# AI21 Jamba 官方 OpenAI 兼容端点（/studio/v1）
+[models."ai21-jamba-large"]
+routing = ["ai21"]
+
+[models."ai21-jamba-large".providers.ai21]
+type = "openai"
+model_name = "jamba-large"
+api_base = "https://api.ai21.com/studio/v1/"
+api_key_location = { default = "dynamic::ai21_api_key", fallback = "env::AI21_API_KEY" }
+
+# 零一万物 Yi 官方 OpenAI 兼容端点（platform.lingyiwanwu.com；账号/模型可用性按需 live 验证）
+[models."yi-lightning"]
+routing = ["yi"]
+
+[models."yi-lightning".providers.yi]
+type = "openai"
+model_name = "yi-lightning"
+api_base = "https://api.lingyiwanwu.com/v1/"
+api_key_location = { default = "dynamic::yi_api_key", fallback = "env::YI_API_KEY" }
+
+# 讯飞星火官方 OpenAI 兼容 HTTP 端点；鉴权用控制台 APIPassword 作 Bearer；model 取 generalv3.5(Max)/4.0Ultra/x1 等
+[models."spark-max"]
+routing = ["iflytek"]
+
+[models."spark-max".providers.iflytek]
+type = "openai"
+model_name = "generalv3.5"
+api_base = "https://spark-api-open.xf-yun.com/v1/"
+api_key_location = { default = "dynamic::iflytek_api_key", fallback = "env::IFLYTEK_SPARK_API_KEY" }
+
+# Dots Studio（点点）一方端点：dots3-note-prev（280B MoE / 16B 激活，512K 上下文，Apache 2.0 开源权重）
+[models."dots3-note-prev"]
+routing = ["dots"]
+
+[models."dots3-note-prev".providers.dots]
+type = "openai"
+model_name = "dots3-note-prev"
+api_base = "https://note3-prev-api.askdiandian.com/v1/"
+api_key_location = { default = "dynamic::dots_api_key", fallback = "env::DOTS_API_KEY" }
+
+# ───── 多模态 / 识图前提 ─────
+# TZ 对任何 File 输入（URL 或内联 base64）都要求本段存在，否则 ObjectStoreUnconfigured → 网关 502。
+# FFLO 不做 TZ 侧文件留存（内容留存走自建 ClickHouse），故显式 disabled：只转发给上游，不写对象存储。
+[object_storage]
+type = "disabled"

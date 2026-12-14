@@ -1,0 +1,17 @@
+# 识图（多模态 File 输入）端到端装置（dummy provider，离线、无网络、无 key）。
+# dummy provider 由 dev-dep `tensorzero/e2e_tests` 解锁（见 kernel Cargo.toml）。
+#
+# `extract_images` 是 stock dummy 的内置模型：把请求里的 File 内容块原样序列化进响应文本，
+# 故可断言「图片字节确实穿过内核抵达 provider」，而非只验没报错。
+
+[models."vision-dummy"]
+routing = ["v"]
+
+[models."vision-dummy".providers.v]
+type = "dummy"
+model_name = "extract_images"
+
+# ⚠️ 识图的硬前提：TZ 对任何 File 输入（URL / 内联 base64 皆然）都要求本段存在，未配即
+# ObjectStoreUnconfigured（网关侧 502）。对照装置 vision_no_object_storage.toml 反向钉住这一点。
+[object_storage]
+type = "disabled"

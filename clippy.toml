@@ -1,0 +1,2 @@
+# 与 workspace.package.rust-version 对齐：clippy 据此规避高于 MSRV 的建议。
+msrv = "1.94"

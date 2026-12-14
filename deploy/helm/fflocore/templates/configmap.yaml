@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "fflocore.fullname" . }}
+  labels:
+    {{- include "fflocore.labels" . | nindent 4 }}
+data:
+  # 非密配置（envFrom 注入容器）。密钥（DATABASE_URL / FFLOCORE_REDIS_URL / FFLOCORE_ADMIN_TOKEN）走 Secret。
+  FFLOCORE_METRICS_ENABLED: {{ .Values.config.metricsEnabled | quote }}
+  FFLOCORE_SECRETS_BACKEND: {{ .Values.config.secretsBackend | quote }}
+  FFLOCORE_ADMIN_ACTOR: {{ .Values.admin.actor | quote }}
+  {{- with .Values.config.otlpEndpoint }}
+  FFLOCORE_OTLP_ENDPOINT: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.tzConfig }}
+  FFLOCORE_TZ_CONFIG: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.tenantCredentials }}
+  FFLOCORE_TENANT_CREDENTIALS: {{ . | quote }}
+  {{- end }}
+  {{- range $k, $v := .Values.extraEnv }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}

@@ -1,0 +1,28 @@
+[package]
+name = "fflocore-secrets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fflocore-types = { workspace = true }
+fflocore-config = { workspace = true }
+async-trait = { workspace = true }
+thiserror = { workspace = true }
+reqwest = { workspace = true }       # VaultBackend HTTP（rustls+json，已在树）
+serde_json = { workspace = true }    # KV v2 响应解析
+moka = { workspace = true }          # CachingBackend TTL（features=["future"] 由 workspace 声明）
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }         # 异步单测 runtime（features=["full"] 由 workspace 声明）
+toml = { workspace = true }          # FileBackend 测试从 TOML 反序列化 TenantCredentials
+fflocore-testsupport = { workspace = true } # P0-0：Vault 触库测试起临时 dev Vault（feature `test-containers` 解 ignore）
+
+[features]
+# P0-0 激活测试中层：开此 feature 时 Vault 触库测试（vault_live）**不再** `#[ignore]`——CI 集成 job 用
+# `cargo test -p fflocore-secrets --features test-containers` 让 testcontainers 起临时 dev Vault 真跑。
+# 默认关：`cargo test` 仍全 ignore、无需 Docker（安全契约：cfg_attr 是编译期选择，不看运行期 env）。
+test-containers = []

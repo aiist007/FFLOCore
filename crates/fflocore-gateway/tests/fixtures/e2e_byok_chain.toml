@@ -1,0 +1,28 @@
+# BYOK 强制链覆盖闸 e2e 装置（#517 codex 捞的系统性缺口）：
+#   - chain2：双 provider failover 链（a → b），凭证槽分别 alpha_api_key / beta_api_key——
+#     org 只备 alpha 时，failover 到 b 家在生产 WithFallback 下会静默回落 env 平台 key，闸须 403；
+#   - solo-b：beta 单 provider 链——org 只备 alpha 时首跳即缺口，闸须 403。
+# 用 dummy provider（dev-dep tensorzero 的 e2e_tests feature 解锁）：只认 default_location 的
+# Dynamic 臂、不实现 fallback（见 e2e_dummy_dynamic.toml 注）——闸放行后链上消费的必为注入值。
+# fallback 形态保留与生产矩阵渲染同构。
+
+[models.chain2]
+routing = ["a", "b"]
+
+[models.chain2.providers.a]
+type = "dummy"
+model_name = "good"
+api_key_location = { default = "dynamic::alpha_api_key", fallback = "env::ALPHA_FALLBACK_KEY" }
+
+[models.chain2.providers.b]
+type = "dummy"
+model_name = "good"
+api_key_location = { default = "dynamic::beta_api_key", fallback = "env::BETA_FALLBACK_KEY" }
+
+[models.solo-b]
+routing = ["b"]
+
+[models.solo-b.providers.b]
+type = "dummy"
+model_name = "good"
+api_key_location = { default = "dynamic::beta_api_key", fallback = "env::BETA_FALLBACK_KEY" }

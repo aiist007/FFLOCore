@@ -1,0 +1,10 @@
+# 反向装置：与 vision.toml 逐字相同，**只**少了 `[object_storage]` 段。
+# 用途：钉住「缺该段 = 任何图片请求必失败」这一 TZ 契约（识图 502 的真实根因），
+# 免得日后有人从 config/providers*.toml 里把它删掉而无人发觉。
+
+[models."vision-dummy"]
+routing = ["v"]
+
+[models."vision-dummy".providers.v]
+type = "dummy"
+model_name = "extract_images"

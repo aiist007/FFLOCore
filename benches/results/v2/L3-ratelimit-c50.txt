@@ -1,0 +1,13 @@
+Running 20s test @ http://127.0.0.1:8094/v1/chat/completions
+  4 threads and 50 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     4.35ms    3.89ms  97.41ms   97.97%
+    Req/Sec     2.93k   339.11     3.67k    78.62%
+  Latency Distribution
+     50%    3.84ms
+     75%    4.69ms
+     90%    5.74ms
+     99%   11.07ms
+  233075 requests in 20.02s, 360.98MB read
+Requests/sec:  11640.94
+Transfer/sec:     18.03MB

@@ -1,0 +1,28 @@
+{
+  "mappings": [
+    {
+      "alias": "claude-opus-5",
+      "display_name": "Claude Opus 5",
+      "target_alias": "glm-5.2",
+      "context_1m": true
+    },
+    {
+      "alias": "claude-sonnet-5",
+      "display_name": "Claude Sonnet 5",
+      "target_alias": "deepseek-v4-flash-0731",
+      "context_1m": true
+    },
+    {
+      "alias": "claude-fable-5",
+      "display_name": "Claude Fable 5",
+      "target_alias": "glm-5.2",
+      "context_1m": true
+    },
+    {
+      "alias": "claude-haiku-4-5",
+      "display_name": "Claude Haiku 4.5",
+      "target_alias": "deepseek-v4-flash",
+      "context_1m": true
+    }
+  ]
+}
